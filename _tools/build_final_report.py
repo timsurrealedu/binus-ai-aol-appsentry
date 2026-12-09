@@ -370,7 +370,7 @@ def build_report() -> None:
     )
     add_body(
         doc,
-        "**AppSentry** hadir sebagai purwarupa *Karsa Cipta* (PKM-KC) berbentuk pemindai risiko keamanan statis **100% luring (*offline*)** di komputer lokal. Sistem mengekstrak 2.568 fitur statis format *Portable Executable* (PE) standar **EMBER2024**, menghitung probabilitas risiko menggunakan model **LightGBM** terkalibrasi, dan menerjemahkan kontribusi **TreeSHAP** menjadi ringkasan bukti serta langkah mitigasi dalam Bahasa Indonesia yang lugas.",
+        "**AppSentry** hadir sebagai purwarupa *Karsa Cipta* (PKM-KC) berbentuk pemindai risiko keamanan statis **100% luring (offline)** di komputer lokal. Sistem mengekstrak 2.568 fitur statis format *Portable Executable* (PE) standar **EMBER2024**, menghitung probabilitas risiko menggunakan model **LightGBM** terkalibrasi, dan menerjemahkan kontribusi **TreeSHAP** menjadi ringkasan bukti serta langkah mitigasi dalam Bahasa Indonesia yang lugas.",
     )
 
     add_sub_heading(doc, "1.2 Rumusan Masalah, Tujuan, dan Luaran")
@@ -495,7 +495,7 @@ def build_report() -> None:
     add_sub_heading(doc, "4.2 Uji Ablasi Fitur, Challenge Set, dan Interpretabilitas TreeSHAP")
     add_body(
         doc,
-        "Untuk memverifikasi sinyal mana yang paling menentukan ketepatan klasifikasi, dilakukan uji ablasi dengan menihilkan (*zero-masking*) masing-masing grup fitur pada set uji 150.000 sampel. Menghapus kelompok **`section`** menurunkan akurasi paling tajam sebesar **-2,05%** (ke `0,9573`), diikuti kelompok **`imports`** sebesar **-1,53%** (ke `0,9624`), **`authenticode`** sebesar **-0,53%** (ke `0,9724`), dan **`pefilewarnings`** sebesar **-0,23%** (ke `0,9754`). Hasil ini selaras dengan agregasi TreeSHAP global (Gambar 3), di mana struktur *section* dan impor API Windows mendominasi keputusan model.",
+        "Untuk memverifikasi sinyal mana yang paling menentukan ketepatan klasifikasi, dilakukan uji ablasi dengan menihilkan (*zero-masking*) masing-masing grup fitur pada set uji 150.000 sampel. Menghapus kelompok **section** menurunkan akurasi paling tajam sebesar **-2,05%** (ke `0,9573`), diikuti kelompok **imports** sebesar **-1,53%** (ke `0,9624`), **authenticode** sebesar **-0,53%** (ke `0,9724`), dan **pefilewarnings** sebesar **-0,23%** (ke `0,9754`). Agregasi magnitudo TreeSHAP global pada Gambar 3 menunjukkan kontribusi log-odds tertinggi dipimpin oleh kelompok **header**, **section**, **pefilewarnings**, dan **authenticode**, sedangkan ablasi mengonfirmasi **section** dan **imports** memberi dampak terbesar terhadap akurasi akhir.",
     )
 
     add_figure(
@@ -541,8 +541,8 @@ def build_report() -> None:
     add_body(doc, study_text)
 
     add_sub_heading(doc, "4.4 Keterbatasan Teknis dan Mitigasi")
-    add_bullet(doc, "**Biner terkompresi/terenkripsi (*packed*):** Sesuai temuan Challenge Set (`44,21%`), analisis statis tidak dapat membongkar *payload* yang terenkripsi saat *runtime*. AppSentry memitigasi hal ini dengan menandai entropi *section* tinggi sebagai peringatan agar pengguna tetap memindai dengan antivirus waktu-nyata.")
-    add_bullet(doc, "**Perubahan distribusi berkas baru (*concept drift*):** Jika pengembang menggunakan kompiler baru yang jarang muncul pada data 2024, skor risiko dapat naik sementara. Sistem menyediakan ambang tengah (`0,45` hingga `0,50`) sebagai zona verifikasi manual dan rekomendasi cek sertifikat penerbit.")
+    add_bullet(doc, "**Biner terkompresi/terenkripsi (packed):** Sesuai temuan Challenge Set (`44,21%`), analisis statis tidak dapat membongkar *payload* yang terenkripsi saat *runtime*. AppSentry memitigasi hal ini dengan menandai entropi *section* tinggi sebagai peringatan agar pengguna tetap memindai dengan antivirus waktu-nyata.")
+    add_bullet(doc, "**Perubahan distribusi berkas baru (concept drift):** Jika pengembang menggunakan kompiler baru yang jarang muncul pada data 2024, skor risiko dapat naik sementara. Sistem menyediakan ambang tengah (`0,45` hingga `0,50`) sebagai zona verifikasi manual dan rekomendasi cek sertifikat penerbit.")
 
     # ---- BAB 5 ----
     add_chapter_heading(doc, "BAB 5. PENUTUP")
@@ -570,8 +570,8 @@ def build_report() -> None:
         "Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, E. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825-2830.",
         "Raff, E., Barker, J., Sylvester, J., Brandon, R., Catanzaro, B., & Nicholas, C. (2018). Malware detection by eating a whole EXE. *Workshops at the Thirty-Second AAAI Conference on Artificial Intelligence*, 268-276.",
         "Saxe, J., & Berlin, K. (2015). Deep neural network based malware detection using two dimensional binary program features. *10th International Conference on Malicious and Unwanted Software (MALWARE)*, 11-20.",
-        "United Nations. (2015). *Transforming our world: The 2030 Agenda for Sustainable Development (Goal 9: Industry, Innovation and Infrastructure)*. United Nations General Assembly.",
         "Ucci, D., Aniello, L., & Baldoni, R. (2019). Survey of machine learning techniques for malware analysis. *Computers & Security*, 81, 123-147.",
+        "United Nations. (2015). *Transforming our world: The 2030 Agenda for Sustainable Development (Goal 9: Industry, Innovation and Infrastructure)*. United Nations General Assembly.",
     ]
     for ref in refs:
         p = doc.add_paragraph()
@@ -596,6 +596,8 @@ def build_report() -> None:
 
     for ch in BANNED_CHARS:
         assert ch not in full_text, f"Banned character found: {repr(ch)}"
+    assert "`" not in full_text, "Literal backtick found in rendered docx text"
+    assert "*" not in full_text, "Literal asterisk found in rendered docx text"
     low = full_text.lower()
     for word in AI_CLICHES:
         assert word not in low, f"AI cliché found: {word}"

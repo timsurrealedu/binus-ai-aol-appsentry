@@ -2,7 +2,7 @@
 
 | Deliverable | Path | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| PKM-KC Proposal (Revised) | `docs/Group2_AppSentry_Proposal.docx` | Ready | 5 pages, SDG 9.v grounded, transparent tables (`w:shd=0`) |
+| PKM-KC Proposal (Revised) | `Group2_AppSentry_Proposal.docx` | Ready | 5 pages, SDG 9.v grounded, transparent tables (`w:shd=0`) |
 | PKM-KC Final Report | `docs/Group2_AppSentry_Final_Report_PKMKC.docx` | Ready | Grounded in `eval_summary.json`, 3 plots embedded, `[MENUNGGU DATA NYATA]` slots |
 | Executive Presentation (11 Slides) | `docs/Group2_AppSentry_Presentation.pptx` | Ready | 16:9 Gruvbox Phosphor theme, visually verified via LibreOffice render |
 | Live Demo Script (60–90s) | `docs/DEMO_SCRIPT_60_90S.md` | Ready | Covers offline guarantee, Safe Demo Mode, TreeSHAP & PDF/HTML export |

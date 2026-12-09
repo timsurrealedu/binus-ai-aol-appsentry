@@ -40,15 +40,27 @@ def set_run_font(run: Any, name: str = "Calibri", size: float = 10.5, bold: bool
 
 
 def add_rich(p: Any, text: str, size: float = 10.5, color: RGBColor = DARK) -> None:
-    for tok in re.split(r"(\*\*.*?\*\*|\*[^*]+?\*)", text):
+    for tok in re.split(r"(\*\*.*?\*\*|\*[^*]+?\*|`[^`]+?`)", text):
         if not tok:
             continue
         if tok.startswith("**") and tok.endswith("**"):
             set_run_font(p.add_run(tok[2:-2]), size=size, bold=True, color=color)
         elif tok.startswith("*") and tok.endswith("*"):
             set_run_font(p.add_run(tok[1:-1]), size=size, italic=True, color=color)
+        elif tok.startswith("`") and tok.endswith("`"):
+            set_run_font(p.add_run(tok[1:-1]), name="Consolas", size=max(size - 1.0, 8.5), color=color)
         else:
             set_run_font(p.add_run(tok), size=size, color=color)
+
+
+def lint_docx(path: Path) -> None:
+    d = Document(str(path))
+    txt = "\n".join(p.text for p in d.paragraphs) + "\n" + "\n".join(
+        c.text for t in d.tables for r in t.rows for c in r.cells
+    )
+    for bad in ("\u2014", "\u2013", ";", "`", "*"):
+        assert bad not in txt, f"{path.name}: found disallowed char {repr(bad)}"
+    assert len(d.element.body.xpath(".//w:shd")) == 0, f"{path.name}: expected 0 w:shd"
 
 
 def add_table(doc: Document, headers: list[str], rows: list[list[str]], widths_in: list[float]) -> None:
@@ -169,8 +181,8 @@ def build_ai_declaration() -> None:
         [2.7, 1.4, 2.45],
     )
     doc.save(str(AI_DOC_PATH))
-    assert len(doc.element.body.xpath(".//w:shd")) == 0
-    print(f"Built {AI_DOC_PATH} | w:shd=0")
+    lint_docx(AI_DOC_PATH)
+    print(f"Built {AI_DOC_PATH} | w:shd=0 | lint=PASS")
 
 
 def build_contributorship() -> None:
@@ -225,8 +237,8 @@ def build_contributorship() -> None:
         size=10.0,
     )
     doc.save(str(CONTRIB_DOC_PATH))
-    assert len(doc.element.body.xpath(".//w:shd")) == 0
-    print(f"Built {CONTRIB_DOC_PATH} | w:shd=0")
+    lint_docx(CONTRIB_DOC_PATH)
+    print(f"Built {CONTRIB_DOC_PATH} | w:shd=0 | lint=PASS")
 
 
 if __name__ == "__main__":
