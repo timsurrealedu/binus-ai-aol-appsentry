@@ -1,0 +1,20 @@
+FILE: ember2024_risiko_sedang.exe
+SHA256: 054b1c2a6511ab68ace708daa654ce41faa2d96319887e7f2d662d7afed77228
+PROBABILITY_SCORE: 0.485082
+RAW_MARGIN: -0.059691
+TOP_SHAP_GROUPS:
+  - header (Header PE (COFF & Optional)): -2.077499
+  - strings (Statistik Teks & String): +1.938014
+  - datadirectories (Direktori Data PE): -1.774069
+  - authenticode (Tanda Tangan Digital (Authenticode)): +1.114379
+  - pefilewarnings (Peringatan Parsing Format PE): +0.372307
+EVIDENCE_JSON:
+{
+  "max_section_entropy": 6.808,
+  "high_entropy_sections": [],
+  "unusual_sections": [],
+  "total_imports": 51,
+  "flagged_apis": [],
+  "has_authenticode": false,
+  "pe_warnings_count": 2
+}

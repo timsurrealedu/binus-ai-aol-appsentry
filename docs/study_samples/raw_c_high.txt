@@ -1,0 +1,25 @@
+FILE: ember2024_risiko_tinggi.exe
+SHA256: 0b3c2eb3b642465a1828a638913dc81ab30ee7226d64cf0320dad0e417a8acdb
+PROBABILITY_SCORE: 0.999999
+RAW_MARGIN: 14.369698
+TOP_SHAP_GROUPS:
+  - header (Header PE (COFF & Optional)): +3.568498
+  - section (Struktur & Entropi Section): +2.682459
+  - pefilewarnings (Peringatan Parsing Format PE): +2.335494
+  - datadirectories (Direktori Data PE): +1.635767
+  - strings (Statistik Teks & String): +1.054788
+EVIDENCE_JSON:
+{
+  "max_section_entropy": 7.207,
+  "high_entropy_sections": [
+    ".text (7.21)"
+  ],
+  "unusual_sections": [
+    ".kofbl",
+    ".l1"
+  ],
+  "total_imports": 113,
+  "flagged_apis": [],
+  "has_authenticode": false,
+  "pe_warnings_count": 1
+}

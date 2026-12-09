@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Laporan Pemeriksaan AppSentry - ember2024_risiko_rendah.exe</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #1f1c18; background: #f8f5ee; margin: 28px; line-height: 1.5; }
+    .frame { max-width: 860px; margin: 0 auto; background: #fffdf8; border: 2px solid #463e34; padding: 24px; }
+    .signal { height: 4px; background: #962f0b; margin: -24px -24px 18px -24px; }
+    h1 { font-size: 20px; margin: 0 0 4px 0; }
+    .meta { color: #50473c; font-size: 13px; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+    .box { border: 1px solid #b39d7c; padding: 12px; background: #f4efe4; }
+    .box h2 { font-size: 14px; margin: 0 0 8px 0; border-bottom: 1px solid #b39d7c; padding-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
+    th, td { border: 1px solid #b39d7c; padding: 7px 9px; text-align: left; }
+    th { background: #e8decb; }
+    .badge { font-weight: bold; font-size: 16px; color: #962f0b; }
+    .disclaimer { font-size: 12px; color: #50473c; border-top: 1px solid #b39d7c; padding-top: 10px; margin-top: 16px; }
+    code { font-family: Consolas, monospace; font-size: 12px; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="signal"></div>
+    <h1>AppSentry | Laporan Pemeriksaan Keamanan Statis</h1>
+    <div class="meta">Waktu laporan: 2026-12-10 02:12:29 | Versi model: LightGBM-EMBER2024-stage_b_500k</div>
+
+    <div class="grid">
+      <div class="box">
+        <h2>Informasi Berkas</h2>
+        <p><strong>Nama Berkas:</strong> ember2024_risiko_rendah.exe</p>
+        <p><strong>Format:</strong> Win32</p>
+        <p><strong>Ukuran:</strong> 0.03 MB</p>
+        <p><strong>SHA-256:</strong><br><code>08508c2c3f9213cdab220d000a6ca6a380641284c7056830044e5ce47fcf29a8</code></p>
+      </div>
+      <div class="box">
+        <h2>Hasil Analisis Risiko</h2>
+        <p><strong>Kategori:</strong> <span class="badge">RISIKO RENDAH</span></p>
+        <p><strong>Estimasi Skor:</strong> 0.0%</p>
+        <p><strong>Mode:</strong> Mode Contoh Aman</p>
+      </div>
+    </div>
+
+    <div class="box" style="margin-bottom: 16px;">
+      <h2>Penjelasan dan Saran Tindakan</h2>
+      <p>Berkas ini mendapat estimasi skor risiko 0.0% (Risiko Rendah). Karakteristik statis berkas cenderung menyerupai aplikasi Windows yang aman pada data pelatihan.</p>
+      <p><strong>Saran tindakan: Risiko statis tergolong rendah, namun tetap pastikan berkas berasal dari sumber terpercaya dan pertahankan pembaruan sistem keamanan Windows Anda.</strong></p>
+    </div>
+
+    <h2>Indikator Utama dan Bukti Statis</h2>
+    <table>
+      <thead><tr><th>No.</th><th>Indikator</th><th>Keterangan</th></tr></thead>
+      <tbody>
+        
+        <tr><td>1</td><td>Impor API Sistem</td><td>Total 0 fungsi impor terdeteksi</td></tr>
+        
+        <tr><td>2</td><td>Entropi Section</td><td>Entropi maksimum section tercatat 3.45 (normal)</td></tr>
+        
+        <tr><td>3</td><td>Struktur Section PE</td><td>Nama section mengikuti standar umum Windows</td></tr>
+        
+        <tr><td>4</td><td>Tanda Tangan Digital</td><td>Memiliki sertifikat Authenticode</td></tr>
+        
+        <tr><td>5</td><td>Peringatan Format PE</td><td>Ditemukan 2 peringatan parsing header; kontributor utama model: Fungsi Ekspor</td></tr>
+        
+      </tbody>
+    </table>
+
+    <h2>Kontribusi Kelompok Fitur (TreeSHAP)</h2>
+    <table>
+      <thead><tr><th>Kelompok Fitur</th><th>Nilai Kontribusi (Log-Odds)</th></tr></thead>
+      <tbody>
+        
+        <tr><td>Header PE (COFF & Optional)</td><td>-4.8975</td></tr>
+        
+        <tr><td>Statistik Teks & String</td><td>-2.0881</td></tr>
+        
+        <tr><td>Tanda Tangan Digital (Authenticode)</td><td>-2.0228</td></tr>
+        
+        <tr><td>Struktur & Entropi Section</td><td>-1.3781</td></tr>
+        
+        <tr><td>Distribusi Byte</td><td>-0.9747</td></tr>
+        
+      </tbody>
+    </table>
+
+    <div class="disclaimer"><strong>Batasan Analisis:</strong> Hasil pemindaian AppSentry merupakan estimasi risiko berbasis analisis statis, bukan jaminan keamanan mutlak atau bukti pasti keberadaan malware. Selalu verifikasi sumber resmi penerbit sebelum memasang perangkat lunak.</div>
+  </div>
+</body>
+</html>

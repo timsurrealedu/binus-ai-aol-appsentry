@@ -1,0 +1,20 @@
+FILE: ember2024_risiko_rendah.exe
+SHA256: 08508c2c3f9213cdab220d000a6ca6a380641284c7056830044e5ce47fcf29a8
+PROBABILITY_SCORE: 0.000002
+RAW_MARGIN: -13.233313
+TOP_SHAP_GROUPS:
+  - header (Header PE (COFF & Optional)): -4.897470
+  - strings (Statistik Teks & String): -2.088100
+  - authenticode (Tanda Tangan Digital (Authenticode)): -2.022755
+  - section (Struktur & Entropi Section): -1.378083
+  - histogram (Distribusi Byte): -0.974655
+EVIDENCE_JSON:
+{
+  "max_section_entropy": 3.45,
+  "high_entropy_sections": [],
+  "unusual_sections": [],
+  "total_imports": 0,
+  "flagged_apis": [],
+  "has_authenticode": true,
+  "pe_warnings_count": 2
+}
