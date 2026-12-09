@@ -26,3 +26,6 @@ def test_streamlit_app_renders_all_tabs_without_exception() -> None:
     at.run(timeout=15)
     assert not at.exception
     assert len(at.tabs) == 4
+    # Trigger Safe Demo Mode button to verify results panel, TreeSHAP plot, and PDF/HTML export
+    at.button[0].click().run(timeout=15)
+    assert not at.exception
