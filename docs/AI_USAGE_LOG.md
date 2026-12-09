@@ -1,0 +1,18 @@
+# Generative AI Usage Log
+
+Running log supporting the **BINUS Generative AI Use Declaration Form** (`AI Use Type: Partial`, **<= 50%** overall contribution). Every member logs AI-assisted sessions honestly with verification steps taken.
+
+## Declaration Categories (BINUS Form)
+1. Idea and content discussion
+2. Text/Script generation
+3. Image/Video/Graphics generation
+4. Translation, grammar, and spelling check
+5. Others
+
+## Usage Log
+
+| Date | Member | Assignment Part (BINUS Form Category) | AI Tool Used | Key Prompt / Purpose | Verification & Modification Done | Est. Session AI % |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-09 | Timothy Sebastian Darmawan | Idea and content discussion | Gemini (Antigravity) | Synthesize AoL Assessment Form + Group 2 Proposal into `PROJECT_PLAN.md` and plan Google Colab Ultra scaling + PKM-KC alignment | Reviewed rubric weights, verified EMBER2024 `thrember` 2,568-dim specs, and confirmed decisions manually | 35% |
+| 2026-12-09 | Timothy Sebastian Darmawan | Text/Script generation; Translation, grammar, and spelling check | Gemini (Antigravity) | Rebuild `Group2_AppSentry_Proposal.docx` with SDG 9.v citations (OECD 2021, BSSN 2025), PKM-KC format, transparent tables, and Timmy's writing voice | Audited prose line-by-line, verified citations, checked PDF renders across all 5 pages | 40% |
+| 2026-12-10 | Timothy Sebastian Darmawan | Text/Script generation | Gemini (Antigravity) | Scaffold Phase 0 ICM workspace (`AGENTS.md`, `stages/`, `_shared/`), `pyproject.toml`, `src/appsentry/config.py`, and `tests/test_config.py` | Verified with `links.py` (0 broken) and `pytest` pass | 40% |
