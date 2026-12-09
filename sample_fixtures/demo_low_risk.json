@@ -1,0 +1,36 @@
+{
+  "is_placeholder_fixture": true,
+  "fixture_note": "CONTOH PRATAMPILAN AMAN - ganti dengan vektor test-set EMBER2024 dari Notebook 01 setelah pelatihan.",
+  "file_info": {
+    "file_name": "kasir_umkm_installer.exe",
+    "file_size": 4820480,
+    "pe_format": "PE32+ (Win64)",
+    "sha256": "demo000000000000000000000000000000000000000000000000000000000low"
+  },
+  "risk_score": 0.112,
+  "risk_tier": "RISIKO RENDAH",
+  "model_version": "Contoh Pratampilan (Pra-Model)",
+  "evidence": {
+    "max_section_entropy": 6.18,
+    "high_entropy_sections": [],
+    "unusual_sections": [],
+    "total_imports": 142,
+    "flagged_apis": [],
+    "has_authenticode": true,
+    "pe_warnings_count": 0
+  },
+  "group_contributions": {
+    "authenticode": -1.42,
+    "imports": -0.68,
+    "section": -0.35,
+    "strings": -0.22,
+    "header": -0.14,
+    "pefilewarnings": -0.11,
+    "byteentropy": 0.08,
+    "histogram": 0.04,
+    "general": -0.05,
+    "exports": 0.0,
+    "datadirectories": -0.02,
+    "richheader": -0.04
+  }
+}

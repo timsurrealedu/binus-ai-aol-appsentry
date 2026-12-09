@@ -1,0 +1,36 @@
+{
+  "is_placeholder_fixture": true,
+  "fixture_note": "CONTOH PRATAMPILAN AMAN - ganti dengan vektor test-set EMBER2024 dari Notebook 01 setelah pelatihan.",
+  "file_info": {
+    "file_name": "invoice_crack_tool.exe",
+    "file_size": 745472,
+    "pe_format": "PE32 (Win32)",
+    "sha256": "demo00000000000000000000000000000000000000000000000000000000high"
+  },
+  "risk_score": 0.924,
+  "risk_tier": "RISIKO TINGGI",
+  "model_version": "Contoh Pratampilan (Pra-Model)",
+  "evidence": {
+    "max_section_entropy": 7.82,
+    "high_entropy_sections": ["UPX1 (7.82)"],
+    "unusual_sections": ["UPX0", "UPX1"],
+    "total_imports": 64,
+    "flagged_apis": ["VirtualAlloc", "WriteProcessMemory", "CreateRemoteThread"],
+    "has_authenticode": false,
+    "pe_warnings_count": 3
+  },
+  "group_contributions": {
+    "imports": 1.38,
+    "section": 1.12,
+    "authenticode": 0.74,
+    "byteentropy": 0.61,
+    "pefilewarnings": 0.42,
+    "strings": 0.25,
+    "header": 0.18,
+    "histogram": 0.14,
+    "general": 0.07,
+    "exports": 0.0,
+    "datadirectories": 0.09,
+    "richheader": 0.05
+  }
+}

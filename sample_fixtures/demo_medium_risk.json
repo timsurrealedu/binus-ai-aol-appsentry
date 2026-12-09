@@ -1,0 +1,36 @@
+{
+  "is_placeholder_fixture": true,
+  "fixture_note": "CONTOH PRATAMPILAN AMAN - ganti dengan vektor test-set EMBER2024 dari Notebook 01 setelah pelatihan.",
+  "file_info": {
+    "file_name": "nota_pajak_helper.exe",
+    "file_size": 1954304,
+    "pe_format": "PE32 (Win32)",
+    "sha256": "demo000000000000000000000000000000000000000000000000000000000med"
+  },
+  "risk_score": 0.524,
+  "risk_tier": "RISIKO SEDANG",
+  "model_version": "Contoh Pratampilan (Pra-Model)",
+  "evidence": {
+    "max_section_entropy": 6.95,
+    "high_entropy_sections": [],
+    "unusual_sections": [".ndata"],
+    "total_imports": 96,
+    "flagged_apis": ["ShellExecuteW"],
+    "has_authenticode": false,
+    "pe_warnings_count": 1
+  },
+  "group_contributions": {
+    "authenticode": 0.64,
+    "section": 0.28,
+    "imports": 0.21,
+    "pefilewarnings": 0.15,
+    "strings": -0.32,
+    "header": -0.18,
+    "byteentropy": 0.09,
+    "histogram": -0.05,
+    "general": 0.04,
+    "exports": 0.0,
+    "datadirectories": 0.03,
+    "richheader": -0.06
+  }
+}

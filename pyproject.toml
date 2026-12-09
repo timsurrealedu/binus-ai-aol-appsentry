@@ -15,7 +15,7 @@ dependencies = [
     "pandas>=2.2",
     "numpy>=1.26",
     "pefile>=2024.8.26",
-    "signify>=0.6",
+    "signify==0.7.1",
     "fpdf2>=2.8",
     "jinja2>=3.1",
     "matplotlib>=3.9",
