@@ -1,0 +1,133 @@
+{
+  "dataset": "EMBER2024 Win32/Win64 Temporal Test (Weeks 53-64, LightGBM-EMBER2024-stage_b_500k)",
+  "test_samples": 150000,
+  "models": [
+    {
+      "model": "Rule Heuristic",
+      "threshold": 0.5,
+      "accuracy": 0.58678,
+      "precision_malicious": 0.5082999715238111,
+      "recall_malicious": 0.9488001250683967,
+      "macro_f1": 0.5652738100278044,
+      "roc_auc": 0.7856815299305815,
+      "pr_auc": 0.6662697707031835,
+      "fpr": 0.6823734526646132,
+      "fnr": 0.05119987493160322,
+      "confusion_matrix": {
+        "tn": 27327,
+        "fp": 58708,
+        "fn": 3275,
+        "tp": 60690
+      },
+      "inference_ms_per_file": 0.007442876046667758,
+      "model_size_mb": 0.01
+    },
+    {
+      "model": "Logistic Regression",
+      "threshold": 0.5,
+      "accuracy": 0.84144,
+      "precision_malicious": 0.9677975178708641,
+      "recall_malicious": 0.6497928554678339,
+      "macro_f1": 0.8271798343260286,
+      "roc_auc": 0.9584998258590477,
+      "pr_auc": 0.9468513770976604,
+      "fpr": 0.016074853257395248,
+      "fnr": 0.350207144532166,
+      "confusion_matrix": {
+        "tn": 84652,
+        "fp": 1383,
+        "fn": 22401,
+        "tp": 41564
+      },
+      "inference_ms_per_file": 0.02012476363333311,
+      "model_size_mb": 0.06569957733154297
+    },
+    {
+      "model": "Random Forest",
+      "threshold": 0.5,
+      "accuracy": 0.9582266666666667,
+      "precision_malicious": 0.9663299119049543,
+      "recall_malicious": 0.9346048620339248,
+      "macro_f1": 0.9571131547123073,
+      "roc_auc": 0.9931133556227635,
+      "pr_auc": 0.9914693859504976,
+      "fpr": 0.024211076887313304,
+      "fnr": 0.0653951379660752,
+      "confusion_matrix": {
+        "tn": 83952,
+        "fp": 2083,
+        "fn": 4183,
+        "tp": 59782
+      },
+      "inference_ms_per_file": 0.016677237766665107,
+      "model_size_mb": 22.57778549194336
+    },
+    {
+      "model": "LightGBM (Stage A 50K)",
+      "threshold": 0.5,
+      "accuracy": 0.9625866666666667,
+      "precision_malicious": 0.9683451851614042,
+      "recall_malicious": 0.9430938794653326,
+      "macro_f1": 0.9616256140351461,
+      "roc_auc": 0.9946837530845698,
+      "pr_auc": 0.9934948285160594,
+      "fpr": 0.022920904283140583,
+      "fnr": 0.0569061205346674,
+      "confusion_matrix": {
+        "tn": 84063,
+        "fp": 1972,
+        "fn": 3640,
+        "tp": 60325
+      },
+      "inference_ms_per_file": 0.009320091379998606,
+      "model_size_mb": 3.2401981353759766
+    },
+    {
+      "model": "LightGBM (AppSentry 500K)",
+      "threshold": 0.5,
+      "accuracy": 0.9777333333333333,
+      "precision_malicious": 0.9845271015488883,
+      "recall_malicious": 0.9629172203548816,
+      "macro_f1": 0.9771743289193611,
+      "roc_auc": 0.9976498747319478,
+      "pr_auc": 0.9971434349741162,
+      "fpr": 0.011251234962515256,
+      "fnr": 0.03708277964511843,
+      "confusion_matrix": {
+        "tn": 85067,
+        "fp": 968,
+        "fn": 2372,
+        "tp": 61593
+      },
+      "inference_ms_per_file": 0.03916184265333262,
+      "model_size_mb": 12.073362350463867
+    }
+  ],
+  "ablation": [
+    {
+      "ablated_group": "authenticode",
+      "accuracy": 0.9724266666666667,
+      "roc_auc": 0.9966397266484709
+    },
+    {
+      "ablated_group": "section",
+      "accuracy": 0.9572466666666667,
+      "roc_auc": 0.9958598395720883
+    },
+    {
+      "ablated_group": "imports",
+      "accuracy": 0.9623933333333333,
+      "roc_auc": 0.9958596049825315
+    },
+    {
+      "ablated_group": "pefilewarnings",
+      "accuracy": 0.9753933333333333,
+      "roc_auc": 0.9974184191533996
+    }
+  ],
+  "challenge_set": {
+    "samples": 6315,
+    "accuracy": 0.4421219319081552,
+    "recall_malicious": 0.4421219319081552
+  }
+}

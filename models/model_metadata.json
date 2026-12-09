@@ -1,0 +1,62 @@
+{
+  "model_version": "LightGBM-EMBER2024-stage_b_500k",
+  "feature_dim": 2568,
+  "best_iteration": 875,
+  "thresholds": {
+    "low_max": 0.45,
+    "high_min": 0.5
+  },
+  "group_slices": {
+    "general": [
+      0,
+      7
+    ],
+    "histogram": [
+      7,
+      263
+    ],
+    "byteentropy": [
+      263,
+      519
+    ],
+    "strings": [
+      519,
+      696
+    ],
+    "header": [
+      696,
+      770
+    ],
+    "section": [
+      770,
+      994
+    ],
+    "imports": [
+      994,
+      2276
+    ],
+    "exports": [
+      2276,
+      2405
+    ],
+    "datadirectories": [
+      2405,
+      2439
+    ],
+    "richheader": [
+      2439,
+      2472
+    ],
+    "authenticode": [
+      2472,
+      2480
+    ],
+    "pefilewarnings": [
+      2480,
+      2568
+    ]
+  },
+  "val_accuracy_at_0_5": 0.9776,
+  "val_roc_auc": 0.997622470447373,
+  "model_size_mb": 12.073362350463867
+}
