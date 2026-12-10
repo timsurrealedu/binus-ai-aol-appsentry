@@ -1,11 +1,9 @@
 """AppSentry - Local Offline Windows PE Malware Risk Screener (Streamlit MVP).
 
 Design Read:
-Reading this as: compact single-viewport offline Windows PE malware risk screener
-matching the early MVP wireframe structure (top nav bar, full-width centered Upload File
-card, 50/50 File Information + Risk Analysis Result, 50/50 Key Indicators + Explanation
-with PDF/Detailed Analysis actions) for Indonesian UMKM users in Operate mode, palette
-Morning Fjord, dials 4/3/6 (0 decorative ornaments).
+Reading this as: offline local Windows PE malware risk screener (4-tab Streamlit 1.68
+MVP + standalone HTML report) for non-technical Indonesian UMKM users in Operate mode,
+palette Morning Fjord (with live Velvet Orbit twilight toggle), dials 4/3/7.
 """
 
 from __future__ import annotations
@@ -16,8 +14,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-import matplotlib.font_manager as fm
-import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
 
@@ -49,6 +45,58 @@ SOLACE_HORIZON_SVG = (
     '<path d="M8.2 13.5a3.8 3.8 0 0 1 7.6 0"/>'
     "</svg>"
 )
+
+SOLACE_SEAL_SVG = (
+    '<svg class="icon-primary" width="15" height="15" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<circle cx="12" cy="10.25" r="5.5" fill="currentColor" fill-opacity="0.18"/>'
+    '<circle cx="12" cy="10.25" r="2.1"/>'
+    '<path d="M9 15v4.75l3-1.6 3 1.6V15"/>'
+    "</svg>"
+)
+
+SOLACE_TWIN_PILL_SVG = (
+    '<svg class="icon-primary" width="15" height="15" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<rect x="5" y="5" width="9.5" height="9.5" rx="4.5" fill="currentColor" fill-opacity="0.18"/>'
+    '<rect x="9.5" y="9.5" width="9.5" height="9.5" rx="4.5"/>'
+    "</svg>"
+)
+
+SOLACE_CONFIRM_SVG = (
+    '<svg class="icon-alt" width="15" height="15" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="8.25" fill="currentColor" fill-opacity="0.18"/>'
+    '<path d="M8.75 12.25l2.25 2.25 4.5-4.75"/>'
+    "</svg>"
+)
+
+SOLACE_SELECT_ARC_SVG = (
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.85" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M6.75 9.75 12 14.5 17.25 9.75"/>'
+    "</svg>"
+)
+
+SOLACE_GLIDE_EAST_SVG = (
+    '<svg class="btn-trailing-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<circle cx="6.5" cy="12" r="1.8" fill="currentColor" fill-opacity="0.24" stroke="none"/>'
+    '<path d="M7.5 12h10.25"/>'
+    '<path d="M13.5 7.75C15.1 9.6 16.7 11 18.25 12c-1.55 1-3.15 2.4-4.75 4.25"/>'
+    "</svg>"
+)
+
+
+def _render_html(markup: str) -> None:
+    """Render HTML/SVG markup via st.markdown without CommonMark code-block misparsing."""
+    compact = "\n".join(line.lstrip() for line in markup.splitlines() if line.strip())
+    st.markdown(compact, unsafe_allow_html=True)
 
 
 def _tier_meta(risk_tier: str) -> tuple[str, str, str]:
@@ -95,69 +143,68 @@ def _load_demo_fixtures() -> dict[str, Path]:
     return {k: v for k, v in mapping.items() if v.is_file()}
 
 
-def _plot_shap_contributions(top_shap_groups: list[tuple[str, str, float]]) -> plt.Figure:
-    """Render Morning Fjord daylight horizontal TreeSHAP bar chart."""
-    available_fonts = {f.name for f in fm.fontManager.ttflist}
-    plot_font = "DM Sans" if "DM Sans" in available_fonts else "sans-serif"
+def _render_shap_bars_html(top_shap_groups: list[tuple[str, str, float]]) -> str:
+    """Render theme-adaptive diverging TreeSHAP contribution bars."""
+    if not top_shap_groups:
+        return '<p class="appsentry-card-copy">Data kontribusi fitur tidak tersedia.</p>'
 
-    labels = [item[1] for item in reversed(top_shap_groups)]
-    values = [float(item[2]) for item in reversed(top_shap_groups)]
-    colors = ["#9c353a" if v > 0 else "#185d78" for v in values]
-
-    fig, ax = plt.subplots(figsize=(6.2, 2.9), facecolor="#f7fbfa")
-    ax.set_facecolor("#f7fbfa")
-    bars = ax.barh(labels, values, color=colors, edgecolor="none", height=0.56)
-    ax.axvline(0.0, color="#5d7478", linewidth=1.0)
-
-    max_abs = max((abs(v) for v in values), default=0.5)
-    pad = max(max_abs * 0.24, 0.12)
-    min_val = min(values, default=0.0)
-    max_val = max(values, default=0.0)
-    ax.set_xlim(min(0.0, min_val) - pad, max(0.0, max_val) + pad)
-
-    for bar, val in zip(bars, values):
-        offset = pad * 0.10
-        if val >= 0:
-            ax.text(
-                val + offset,
-                bar.get_y() + bar.get_height() / 2.0,
-                f"{val:+.2f}",
-                va="center",
-                ha="left",
-                color="#14252c",
-                fontsize=8.5,
-                fontfamily=plot_font,
-            )
+    max_abs = max((abs(float(item[2])) for item in top_shap_groups), default=0.5)
+    scale_base = max(max_abs, 0.15)
+    rows = []
+    for _key, label, val in top_shap_groups:
+        v = float(val)
+        pct = min(100.0, max(4.0, (abs(v) / scale_base) * 96.0))
+        if v >= 0:
+            neg_bar = ""
+            pos_bar = f'<span class="appsentry-shap-bar is-pos" style="width: {pct:.1f}%;"></span>'
         else:
-            ax.text(
-                val - offset,
-                bar.get_y() + bar.get_height() / 2.0,
-                f"{val:+.2f}",
-                va="center",
-                ha="right",
-                color="#14252c",
-                fontsize=8.5,
-                fontfamily=plot_font,
-            )
+            neg_bar = f'<span class="appsentry-shap-bar is-neg" style="width: {pct:.1f}%;"></span>'
+            pos_bar = ""
+        rows.append(
+            '<div class="appsentry-shap-row">'
+            f'<span class="appsentry-shap-label" title="{html.escape(label)}">{html.escape(label)}</span>'
+            '<div class="appsentry-shap-track" aria-hidden="true">'
+            f'<div class="appsentry-shap-half-neg">{neg_bar}</div>'
+            f'<div class="appsentry-shap-half-pos">{pos_bar}</div>'
+            "</div>"
+            f'<span class="appsentry-shap-val">{v:+.2f}</span>'
+            "</div>"
+        )
 
-    ax.set_xlabel(
-        "Kontribusi log-odds (positif menaikkan skor risiko)",
-        color="#465d66",
-        fontsize=9,
-        fontfamily=plot_font,
-        labelpad=8,
+    return (
+        f'<div class="appsentry-shap-chart">{"".join(rows)}</div>'
+        '<div class="appsentry-shap-legend">'
+        '<span class="appsentry-shap-legend-item"><span class="timmy-dot dot-err"></span>Positif menaikkan skor risiko</span>'
+        '<span class="appsentry-shap-legend-item"><span class="timmy-dot dot-accent"></span>Negatif menurunkan skor risiko</span>'
+        "</div>"
     )
-    ax.tick_params(axis="x", colors="#465d66", labelsize=8.5)
-    ax.tick_params(axis="y", colors="#14252c", labelsize=9, length=0)
-    for label in ax.get_xticklabels() + ax.get_yticklabels():
-        label.set_fontfamily(plot_font)
 
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    ax.spines["left"].set_visible(False)
-    ax.spines["bottom"].set_color("#cbd8d6")
-    fig.tight_layout()
-    return fig
+
+def _render_evidence_ledger_html(evidence: dict[str, Any], elapsed_ms: float) -> str:
+    """Render human-readable PE factual evidence summary above the JSON details toggle."""
+    has_sig = bool(evidence.get("has_signature"))
+    sig_verified = bool(evidence.get("signature_verified"))
+    if sig_verified:
+        sig_text = "Bertanda tangan digital dan terverifikasi"
+    elif has_sig:
+        sig_text = "Terdapat blok tanda tangan (belum terverifikasi)"
+    else:
+        sig_text = "Tidak memiliki tanda tangan digital"
+
+    max_entropy = evidence.get("max_section_entropy")
+    entropy_text = f"{float(max_entropy):.2f}" if max_entropy is not None else "-"
+    import_count = int(evidence.get("import_count", 0) or 0)
+    warn_count = int(evidence.get("pefile_warning_count", 0) or 0)
+
+    return (
+        '<dl class="timmy-ledger">'
+        f'<div class="timmy-ledger-row"><dt>Tanda tangan digital</dt><dd>{html.escape(sig_text)}</dd></div>'
+        f'<div class="timmy-ledger-row"><dt>Entropi seksi tertinggi</dt><dd>{html.escape(entropy_text)}</dd></div>'
+        f'<div class="timmy-ledger-row"><dt>Jumlah API impor</dt><dd>{import_count:,}</dd></div>'
+        f'<div class="timmy-ledger-row"><dt>Peringatan struktur PE</dt><dd>{warn_count:,}</dd></div>'
+        f'<div class="timmy-ledger-row"><dt>Durasi pemindaian</dt><dd>{elapsed_ms:.1f} ms</dd></div>'
+        "</dl>"
+    )
 
 
 def _render_result_panel(scan_record: dict[str, Any]) -> None:
@@ -175,15 +222,15 @@ def _render_result_panel(scan_record: dict[str, Any]) -> None:
     fill_width = max(4.0, score_pct)
     mode_tag = "Mode contoh aman" if scan_record.get("is_demo") else "Pemindaian lokal"
     elapsed_ms = float(scan_record.get("elapsed_ms", 0.0) or 0.0)
+    sha256_str = str(fi.get("sha256", "-"))
 
     if scan_record.get("fixture_note"):
-        st.markdown(
-            f'<div class="appsentry-notice">{html.escape(str(scan_record["fixture_note"]))}</div>',
-            unsafe_allow_html=True,
+        _render_html(
+            f'<div class="appsentry-notice">{html.escape(str(scan_record["fixture_note"]))}</div>'
         )
 
     # Band 3: 50/50 File Information (LEFT) | Risk Analysis Result (RIGHT)
-    st.markdown(
+    _render_html(
         f"""
         <div class="timmy-grid-2" data-timmy-equal-row>
           <section class="timmy-card">
@@ -196,10 +243,6 @@ def _render_result_panel(scan_record: dict[str, Any]) -> None:
                 <dd>{html.escape(str(fi.get("file_name", "-")))}</dd>
               </div>
               <div class="timmy-ledger-row">
-                <dt>SHA-256</dt>
-                <dd><code class="timmy-hash-inline">{html.escape(str(fi.get("sha256", "-")))}</code></dd>
-              </div>
-              <div class="timmy-ledger-row">
                 <dt>Ukuran berkas</dt>
                 <dd>{html.escape(_format_size(int(fi.get("file_size", 0) or 0)))}</dd>
               </div>
@@ -208,6 +251,13 @@ def _render_result_panel(scan_record: dict[str, Any]) -> None:
                 <dd>{html.escape(str(fi.get("pe_format", "-")))}</dd>
               </div>
             </dl>
+            <div class="appsentry-hash-box">
+              <code class="appsentry-hash-code">{html.escape(sha256_str)}</code>
+              <button type="button" class="appsentry-copy-btn" data-copy-sha="{html.escape(sha256_str)}" aria-label="Salin sidik jari SHA-256">
+                <span class="timmy-icon-swap">{SOLACE_TWIN_PILL_SVG}{SOLACE_CONFIRM_SVG}</span>
+                <span data-copy-label>Salin</span>
+              </button>
+            </div>
           </section>
 
           <section class="timmy-card">
@@ -231,12 +281,13 @@ def _render_result_panel(scan_record: dict[str, Any]) -> None:
             </dl>
             <div class="appsentry-meter-track" aria-hidden="true">
               <div class="appsentry-meter-fill {fill_cls}" style="width: {fill_width:.1f}%;"></div>
+              <span class="appsentry-meter-tick" style="left: {low_pct:.1f}%;"></span>
+              <span class="appsentry-meter-tick" style="left: {high_pct:.1f}%;"></span>
             </div>
             <p class="appsentry-meter-note">Ambang kalibrasi: rendah &lt; {low_pct:.0f}%, tinggi &ge; {high_pct:.0f}%</p>
           </section>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     payload_for_export = {
@@ -259,32 +310,28 @@ def _render_result_panel(scan_record: dict[str, Any]) -> None:
     col_ind, col_exp = st.columns(2, gap="large")
     with col_ind:
         with st.container(border=True, key="card_indicators", height="stretch"):
-            st.markdown(
-                '<div class="appsentry-card-head">'
-                '<h2 class="appsentry-card-title">Indikator utama dan bukti</h2>'
-                "</div>",
-                unsafe_allow_html=True,
-            )
             rows_html = "".join(
                 f"<tr><td>{int(r.no)}</td><td><strong>{html.escape(r.indicator)}</strong></td>"
                 f"<td>{html.escape(r.description)}</td></tr>"
                 for r in explanation.indicators
             )
-            st.markdown(
+            _render_html(
                 f"""
+                <div class="appsentry-card-head">
+                  <h2 class="appsentry-card-title">Indikator utama dan bukti</h2>
+                </div>
                 <div class="timmy-table-wrap">
                   <table class="timmy-table">
                     <thead><tr><th>No.</th><th>Indikator</th><th>Nilai / Keterangan</th></tr></thead>
                     <tbody>{rows_html}</tbody>
                   </table>
                 </div>
-                """,
-                unsafe_allow_html=True,
+                """
             )
 
     with col_exp:
         with st.container(border=True, key="card_explanation", height="stretch"):
-            st.markdown(
+            _render_html(
                 f"""
                 <div class="appsentry-card-head">
                   <h2 class="appsentry-card-title">Penjelasan</h2>
@@ -294,8 +341,7 @@ def _render_result_panel(scan_record: dict[str, Any]) -> None:
                   <span class="timmy-dot dot-accent" aria-hidden="true"></span>
                   <span>{html.escape(explanation.action_guidance_id)}</span>
                 </div>
-                """,
-                unsafe_allow_html=True,
+                """
             )
             with st.container(horizontal=True, gap="small"):
                 st.download_button(
@@ -323,35 +369,46 @@ def _render_result_panel(scan_record: dict[str, Any]) -> None:
         d_left, d_right = st.columns([1.05, 0.95], gap="large")
         with d_left:
             with st.container(border=True, key="card_detail_shap", height="stretch"):
-                st.markdown(
-                    '<div class="appsentry-card-head">'
-                    '<h2 class="appsentry-card-title">Kontribusi kelompok fitur (TreeSHAP)</h2>'
-                    '<span class="appsentry-card-meta">Merah menaikkan risiko, biru menurunkan risiko</span>'
-                    "</div>",
-                    unsafe_allow_html=True,
+                _render_html(
+                    f"""
+                    <div class="appsentry-card-head">
+                      <h2 class="appsentry-card-title">Kontribusi kelompok fitur (TreeSHAP)</h2>
+                      <span class="appsentry-card-meta">Log-odds lokal pada 12 kelompok EMBER2024</span>
+                    </div>
+                    {_render_shap_bars_html(explanation.top_shap_groups)}
+                    """
                 )
-                if explanation.top_shap_groups:
-                    fig = _plot_shap_contributions(explanation.top_shap_groups)
-                    st.pyplot(fig, use_container_width=True)
-                    plt.close(fig)
 
         with d_right:
             with st.container(border=True, key="card_detail_tech", height="stretch"):
-                st.markdown(
-                    '<div class="appsentry-card-head">'
-                    '<h2 class="appsentry-card-title">Bukti teknis PE dan ekspor HTML</h2>'
-                    "</div>",
-                    unsafe_allow_html=True,
+                tech_payload = {
+                    "evidence": scan_record.get("evidence", {}),
+                    "top_shap_groups": [
+                        {"key": k, "label": lbl, "shap_log_odds": round(val, 5)}
+                        for k, lbl, val in explanation.top_shap_groups
+                    ],
+                    "elapsed_ms": round(elapsed_ms, 2),
+                }
+                tech_json = html.escape(json.dumps(tech_payload, indent=2, ensure_ascii=False))
+                evidence_ledger = _render_evidence_ledger_html(
+                    scan_record.get("evidence", {}), elapsed_ms
                 )
-                st.json(
-                    {
-                        "evidence": scan_record.get("evidence", {}),
-                        "top_shap_groups": [
-                            {"key": k, "label": lbl, "shap_log_odds": round(val, 5)}
-                            for k, lbl, val in explanation.top_shap_groups
-                        ],
-                        "elapsed_ms": round(elapsed_ms, 2),
-                    }
+                _render_html(
+                    f"""
+                    <div class="appsentry-card-head">
+                      <h2 class="appsentry-card-title">Bukti teknis PE dan ekspor HTML</h2>
+                    </div>
+                    {evidence_ledger}
+                    <details class="timmy-details" style="margin-top: 0.85rem; margin-bottom: 0.85rem;">
+                      <summary>
+                        <span>Lihat bukti teknis lengkap (JSON)</span>
+                        {SOLACE_SELECT_ARC_SVG}
+                      </summary>
+                      <div class="timmy-details-body">
+                        <pre class="appsentry-code-block"><code>{tech_json}</code></pre>
+                      </div>
+                    </details>
+                    """
                 )
                 st.download_button(
                     "Unduh Laporan HTML",
@@ -362,9 +419,8 @@ def _render_result_panel(scan_record: dict[str, Any]) -> None:
                     width="stretch",
                 )
 
-    st.markdown(
-        f'<div class="appsentry-footnote"><strong>Batasan Analisis:</strong> {html.escape(DISCLAIMER_ID)}</div>',
-        unsafe_allow_html=True,
+    _render_html(
+        f'<div class="appsentry-footnote"><strong>Batasan Analisis:</strong> {html.escape(DISCLAIMER_ID)}</div>'
     )
 
 
@@ -373,19 +429,18 @@ def _run_scan_tab() -> None:
 
     # Band 2: Full-width centered Upload File card with integrated demo/opt-in bar
     with st.container(border=True, key="card_upload"):
-        st.markdown(
+        _render_html(
             '<div class="appsentry-card-head">'
             '<h2 class="appsentry-card-title">Unggah berkas</h2>'
             '<span class="appsentry-card-meta">Berkas Windows .exe atau .dll, maksimal 50 MB, diproses offline</span>'
-            "</div>",
-            unsafe_allow_html=True,
+            "</div>"
         )
         uploaded = st.file_uploader(
             "Unggah berkas Windows PE (.exe atau .dll, maksimal 50 MB)",
             type=["exe", "dll"],
             label_visibility="collapsed",
         )
-        st.markdown('<div class="appsentry-upload-divider"></div>', unsafe_allow_html=True)
+        _render_html('<div class="appsentry-upload-divider"></div>')
         u1, u2, u3 = st.columns([1.45, 1.45, 1.0], gap="medium", vertical_alignment="center")
         with u1:
             save_opt_in = st.toggle(
@@ -407,7 +462,7 @@ def _run_scan_tab() -> None:
                 st.button(
                     "Coba contoh aman",
                     type="primary",
-                    use_container_width=True,
+                    width="stretch",
                 )
                 if fixtures
                 else False
@@ -533,7 +588,7 @@ def _run_scan_tab() -> None:
     thresholds = _load_thresholds()
     low_pct = thresholds["low_max"] * 100.0
     high_pct = thresholds["high_min"] * 100.0
-    st.markdown(
+    _render_html(
         f"""
         <div class="timmy-grid-2" data-timmy-equal-row>
           <section class="timmy-card">
@@ -565,15 +620,14 @@ def _run_scan_tab() -> None:
             </dl>
           </section>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
 def _run_history_tab() -> None:
     rows = list_scans(limit=100)
     if not rows:
-        st.markdown(
+        _render_html(
             """
             <section class="timmy-card">
               <div class="appsentry-card-head">
@@ -583,8 +637,7 @@ def _run_history_tab() -> None:
                 Belum ada catatan tersimpan. Riwayat hanya dicatat apabila Anda mengaktifkan opsi penyimpanan pada tab Pindai. Tidak ada berkas .exe atau .dll yang pernah disimpan di basis data lokal.
               </p>
             </section>
-            """,
-            unsafe_allow_html=True,
+            """
         )
         return
 
@@ -592,7 +645,7 @@ def _run_history_tab() -> None:
     high_count = sum(1 for r in rows if r.get("risk_tier") == "RISIKO TINGGI")
     local_count = sum(1 for r in rows if not int(r.get("is_demo", 0) or 0))
 
-    st.markdown(
+    _render_html(
         f"""
         <div class="timmy-kpi-grid">
           <div class="timmy-card">
@@ -611,8 +664,7 @@ def _run_history_tab() -> None:
             <p class="appsentry-kpi-sub">Berasal dari unggahan .exe atau .dll</p>
           </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     body_rows = []
@@ -632,7 +684,7 @@ def _run_history_tab() -> None:
             "</tr>"
         )
 
-    st.markdown(
+    _render_html(
         f"""
         <section class="timmy-card">
           <div class="appsentry-card-head">
@@ -655,11 +707,10 @@ def _run_history_tab() -> None:
             </table>
           </div>
         </section>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
-    if st.button("Hapus semua riwayat lokal"):
+    if st.button("Hapus semua riwayat lokal", key="clear_history_btn", type="secondary"):
         clear_history()
         st.rerun()
 
@@ -667,7 +718,7 @@ def _run_history_tab() -> None:
 def _run_evaluation_tab() -> None:
     eval_path = MODELS_DIR / "eval_summary.json"
     if not eval_path.is_file():
-        st.markdown(
+        _render_html(
             """
             <section class="timmy-card">
               <div class="appsentry-card-head">
@@ -677,8 +728,7 @@ def _run_evaluation_tab() -> None:
                 Jalankan Notebook 04 di Google Colab Ultra pada data uji temporal (Minggu 53 sampai 64), lalu salin berkas <code>eval_summary.json</code> ke folder <code>models/</code> untuk menampilkan perbandingan metrik di halaman ini.
               </p>
             </section>
-            """,
-            unsafe_allow_html=True,
+            """
         )
         return
 
@@ -697,7 +747,7 @@ def _run_evaluation_tab() -> None:
         auc_val = float(primary.get("roc_auc", 0.0))
         fpr_pct = float(primary.get("fpr", 0.0)) * 100.0
         size_mb = float(primary.get("model_size_mb", 0.0))
-        st.markdown(
+        _render_html(
             f"""
             <div class="timmy-kpi-grid">
               <div class="timmy-card">
@@ -721,19 +771,19 @@ def _run_evaluation_tab() -> None:
                 <p class="appsentry-kpi-sub">Berjalan lokal tanpa GPU atau cloud</p>
               </div>
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
 
     if models:
         model_rows = []
         for m in models:
             name = str(m.get("model", "-"))
+            acc_val = float(m.get("accuracy", 0.0)) * 100.0
             row_cls = ' class="is-primary-row"' if m is primary else ""
             model_rows.append(
                 f"<tr{row_cls}>"
                 f"<td>{html.escape(name)}</td>"
-                f"<td>{float(m.get('accuracy', 0.0)) * 100.0:.2f}%</td>"
+                f'<td>{acc_val:.2f}%<span class="appsentry-acc-bar" aria-hidden="true"><span class="appsentry-acc-fill" style="width: {acc_val:.1f}%;"></span></span></td>'
                 f"<td>{float(m.get('precision_malicious', 0.0)) * 100.0:.2f}%</td>"
                 f"<td>{float(m.get('recall_malicious', 0.0)) * 100.0:.2f}%</td>"
                 f"<td>{float(m.get('macro_f1', 0.0)) * 100.0:.2f}%</td>"
@@ -742,7 +792,7 @@ def _run_evaluation_tab() -> None:
                 f"<td>{float(m.get('model_size_mb', 0.0)):.2f} MB</td>"
                 "</tr>"
             )
-        st.markdown(
+        _render_html(
             f"""
             <section class="timmy-card">
               <div class="appsentry-card-head">
@@ -767,8 +817,7 @@ def _run_evaluation_tab() -> None:
                 </table>
               </div>
             </section>
-            """,
-            unsafe_allow_html=True,
+            """
         )
 
     ablation = summary.get("ablation", [])
@@ -791,7 +840,7 @@ def _run_evaluation_tab() -> None:
     c_samples = int(challenge.get("samples", 0) or 0)
     c_recall = float(challenge.get("recall_malicious", 0.0) or 0.0) * 100.0
 
-    st.markdown(
+    _render_html(
         f"""
         <div class="timmy-grid-2" data-timmy-equal-row>
           <section class="timmy-card">
@@ -836,8 +885,7 @@ def _run_evaluation_tab() -> None:
             </dl>
           </section>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -846,7 +894,7 @@ def _run_about_tab() -> None:
     low_pct = thresholds["low_max"] * 100.0
     high_pct = thresholds["high_min"] * 100.0
 
-    st.markdown(
+    _render_html(
         f"""
         <div class="timmy-grid-2" data-timmy-equal-row>
           <section class="timmy-card">
@@ -886,13 +934,74 @@ def _run_about_tab() -> None:
               <dd>Kemiripan statis kuat dengan sampel berbahaya, jangan jalankan di komputer usaha tanpa pemeriksaan lanjutan</dd>
             </div>
           </dl>
+
+          <div class="appsentry-sim-box" data-appsentry-sim data-low-pct="{low_pct:.1f}" data-high-pct="{high_pct:.1f}">
+            <div class="appsentry-sim-head">
+              <span class="appsentry-sim-title">Simulasi skor risiko terkalibrasi</span>
+              <div class="appsentry-sim-readout">
+                <span class="appsentry-score-inline" data-sim-score>48%</span>
+                <span class="timmy-status-badge"><span class="timmy-dot dot-warn" data-sim-dot></span><span data-sim-tier>Risiko Sedang</span></span>
+              </div>
+            </div>
+            <input type="range" id="appsentry-risk-sim" min="0" max="100" step="1" value="48" aria-label="Simulasi skor risiko statis">
+            <div class="appsentry-meter-track" aria-hidden="true">
+              <div class="appsentry-meter-fill fill-warn" data-sim-fill style="width: 48%;"></div>
+              <span class="appsentry-meter-tick" style="left: {low_pct:.1f}%;"></span>
+              <span class="appsentry-meter-tick" style="left: {high_pct:.1f}%;"></span>
+            </div>
+            <p class="appsentry-sim-note" data-sim-note>Indikator campuran (misalnya utilitas tanpa tanda tangan digital). Verifikasi penerbit sebelum pemasangan.</p>
+          </div>
+
+          <details class="timmy-details" style="margin-top: 0.9rem;">
+            <summary>
+              <span>Cara kerja analisis statis (4 tahap)</span>
+              {SOLACE_SELECT_ARC_SVG}
+            </summary>
+            <div class="timmy-details-body">
+              <dl class="timmy-ledger">
+                <div class="timmy-ledger-row"><dt>1. Validasi berkas</dt><dd>Memeriksa ekstensi .exe/.dll, batas ukuran 50 MB, header MZ/PE, dan hash SHA-256</dd></div>
+                <div class="timmy-ledger-row"><dt>2. Ekstraksi terisolasi</dt><dd>Subprocess baca-saja maksimal 25 detik mengekstrak 2.568 fitur EMBER2024 tanpa eksekusi</dd></div>
+                <div class="timmy-ledger-row"><dt>3. Inferensi lokal</dt><dd>Model LightGBM lokal (12,07 MB) menghitung skor risiko terkalibrasi</dd></div>
+                <div class="timmy-ledger-row"><dt>4. Penjelasan TreeSHAP</dt><dd>Menghitung kontribusi 12 kelompok fitur dan menyusun laporan Bahasa Indonesia serta PDF/HTML</dd></div>
+              </dl>
+            </div>
+          </details>
+        </section>
+
+        <section class="timmy-card">
+          <div class="appsentry-card-head">
+            <h2 class="appsentry-card-title">Daftar periksa sebelum memasang aplikasi</h2>
+            <span class="appsentry-card-meta">Ketuk setiap langkah verifikasi UMKM</span>
+          </div>
+          <div class="switch-list" role="group" aria-label="Daftar periksa sebelum memasang aplikasi">
+            <button type="button" class="switch-row" data-check-row role="checkbox" aria-checked="false">
+              <span>
+                <span class="appsentry-check-title">Unduhan berasal dari situs resmi penerbit</span>
+                <span class="appsentry-check-sub">Hindari tautan pihak ketiga atau penginstal ulang tidak dikenal</span>
+              </span>
+              <span class="appsentry-check-pill"><span class="timmy-icon-swap">{SOLACE_SEAL_SVG}{SOLACE_CONFIRM_SVG}</span></span>
+            </button>
+            <button type="button" class="switch-row" data-check-row role="checkbox" aria-checked="false">
+              <span>
+                <span class="appsentry-check-title">Tanda tangan digital dan indikator utama telah diperiksa</span>
+                <span class="appsentry-check-sub">Pastikan nama penerbit cocok dengan aplikasi kasir atau kantor yang dibutuhkan</span>
+              </span>
+              <span class="appsentry-check-pill"><span class="timmy-icon-swap">{SOLACE_SEAL_SVG}{SOLACE_CONFIRM_SVG}</span></span>
+            </button>
+            <button type="button" class="switch-row" data-check-row role="checkbox" aria-checked="false">
+              <span>
+                <span class="appsentry-check-title">Tidak menjalankan berkas Risiko Tinggi di komputer usaha</span>
+                <span class="appsentry-check-sub">Minta pemeriksaan ahli atau lingkungan uji terpisah jika skor &ge; {high_pct:.0f}%</span>
+              </span>
+              <span class="appsentry-check-pill"><span class="timmy-icon-swap">{SOLACE_SEAL_SVG}{SOLACE_CONFIRM_SVG}</span></span>
+            </button>
+          </div>
         </section>
 
         <div class="appsentry-footnote">
           <strong>Batasan Analisis:</strong> {html.escape(DISCLAIMER_ID)}
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -903,7 +1012,7 @@ def main() -> None:
     )
     inject_styles()
 
-    st.markdown(
+    _render_html(
         f"""
         <header class="appsentry-topbar timmy-frosted-glass">
           <div class="appsentry-brand">
@@ -911,10 +1020,56 @@ def main() -> None:
             <h1 class="appsentry-brand-title">{html.escape(APP_NAME)}</h1>
             <span class="appsentry-brand-tagline">Pemindai statis PE Windows lokal</span>
           </div>
-          <span class="timmy-status-badge"><span class="timmy-dot dot-ok"></span>Offline lokal</span>
+          <div class="appsentry-topbar-actions">
+            <button type="button" class="appsentry-status-btn" data-dialog-open="appsentry-isolation-dialog">
+              <span class="timmy-dot dot-ok" aria-hidden="true"></span>
+              <span>Offline lokal</span>
+              {SOLACE_GLIDE_EAST_SVG}
+            </button>
+            <div class="timmy-segmented appsentry-theme-dock" data-timmy-dock role="group" aria-label="Tema tampilan">
+              <button type="button" class="timmy-pill-tab" data-set-theme="morning-fjord" aria-pressed="true">Terang</button>
+              <button type="button" class="timmy-pill-tab" data-set-theme="velvet-orbit" aria-pressed="false">Gelap</button>
+            </div>
+          </div>
         </header>
-        """,
-        unsafe_allow_html=True,
+
+        <dialog id="appsentry-isolation-dialog" class="timmy-dialog timmy-frosted-glass" aria-labelledby="appsentry-dialog-title">
+          <div class="appsentry-dialog-inner">
+            <div class="appsentry-dialog-head">
+              <h2 id="appsentry-dialog-title" class="appsentry-dialog-title">Jaminan isolasi dan privasi lokal</h2>
+              {SOLACE_SEAL_SVG}
+            </div>
+            <dl class="timmy-ledger">
+              <div class="timmy-ledger-row">
+                <dt>Eksekusi berkas</dt>
+                <dd>Tidak pernah dijalankan (analisis statis baca-saja)</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>Isolasi proses</dt>
+                <dd>Subprocess terpisah dengan batas waktu 25 detik</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>Koneksi jaringan</dt>
+                <dd>Nol panggilan keluar dan nol API AI eksternal</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>Validasi unggahan</dt>
+                <dd>Hanya .exe atau .dll maksimal 50 MB (header MZ/PE)</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>Model lokal</dt>
+                <dd>LightGBM EMBER2024 (12,07 MB) + TreeSHAP lokal</dd>
+              </div>
+            </dl>
+            <p class="appsentry-card-copy" style="font-size: 0.84rem; color: var(--fg-2);">
+              {html.escape(DISCLAIMER_ID)}
+            </p>
+            <div class="appsentry-dialog-foot">
+              <button type="button" class="timmy-btn timmy-btn-primary" data-dialog-close>Tutup</button>
+            </div>
+          </div>
+        </dialog>
+        """
     )
 
     tab_scan, tab_hist, tab_eval, tab_about = st.tabs(

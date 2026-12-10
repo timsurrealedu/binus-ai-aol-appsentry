@@ -33,21 +33,60 @@ def test_streamlit_app_renders_all_tabs_without_exception() -> None:
     assert not at.exception
 
 
-def test_timmy_touch_v48_ui_hygiene() -> None:
+def test_timmy_touch_v53_ui_hygiene() -> None:
+    assets_dir = PROJECT_ROOT / "app" / "assets"
+    tokens_path = assets_dir / "timmy-tokens.css"
+    ui_js_path = assets_dir / "timmy-ui.js"
+    appsentry_css_path = assets_dir / "appsentry.css"
+
+    assert tokens_path.is_file()
+    assert ui_js_path.is_file()
+    assert appsentry_css_path.is_file()
+
     styles_txt = (PROJECT_ROOT / "app" / "styles.py").read_text(encoding="utf-8")
+    assert "timmy-tokens.css" in styles_txt
+    assert "appsentry.css" in styles_txt
+    assert "timmy-ui.js" in styles_txt
+    assert "Newsreader" in styles_txt and "DM+Sans" in styles_txt
+    assert "window.TimmyUI" in styles_txt
+    assert "syncAllDocks(false)" not in styles_txt
+    assert "moveMainDock(false)" not in styles_txt
+    assert "previewTo" in styles_txt
+
+    tokens_txt = tokens_path.read_text(encoding="utf-8")
+    appsentry_css_txt = appsentry_css_path.read_text(encoding="utf-8")
+    ui_js_txt = ui_js_path.read_text(encoding="utf-8")
+    app_txt = (PROJECT_ROOT / "app" / "streamlit_app.py").read_text(encoding="utf-8")
+    report_txt = (PROJECT_ROOT / "src" / "appsentry" / "report_gen.py").read_text(encoding="utf-8")
+
+    assert "v5.3.0" in tokens_txt and "v5.3.0" in ui_js_txt
+
     for required in (
-        "Newsreader",
-        "DM Sans",
         '[data-testid="stAlert"]',
         "prefers-reduced-motion",
         "prefers-reduced-transparency",
         ".timmy-frosted-glass",
+        ".timmy-dock-indicator",
+        "--ease-melt",
+        "data-dock-upgraded",
+        "object-fit: none",
+        ".timmy-slider",
+        ".switch-list",
     ):
-        assert required in styles_txt, f"Missing {required} in app/styles.py"
-    for forbidden in ("text-transform: uppercase", "timmy-liquid-glass", "Arial", "#171512"):
-        assert forbidden not in styles_txt, f"Forbidden token {forbidden} in app/styles.py"
+        assert required in (tokens_txt + "\n" + appsentry_css_txt), f"Missing {required} in CSS assets"
 
-    report_txt = (PROJECT_ROOT / "src" / "appsentry" / "report_gen.py").read_text(encoding="utf-8")
-    assert "Newsreader" in report_txt and "DM Sans" in report_txt
-    assert "Arial" not in report_txt
+    assert "timmy-dialog" in app_txt and "timmy-details" in app_txt
+    assert "data-appsentry-sim" in app_txt and "switch-list" in app_txt
+    assert "window.TimmyUI" in ui_js_txt
+
+    for name, content in (
+        ("app/assets/appsentry.css", appsentry_css_txt),
+        ("app/streamlit_app.py", app_txt),
+        ("src/appsentry/report_gen.py", report_txt),
+    ):
+        for forbidden in ("text-transform: uppercase", "timmy-liquid-glass", "Arial", "#171512"):
+            assert forbidden not in content, f"Forbidden token {forbidden} in {name}"
+
+    assert "Newsreader" in report_txt and "DM+Sans" in report_txt
+    assert "Newsreader" in tokens_txt and "DM Sans" in tokens_txt
     assert "#f8f5ee" not in report_txt
