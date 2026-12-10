@@ -1014,7 +1014,7 @@ def build_deck() -> None:
     # ------------------------------------------------------------------
     s11 = new_slide(
         prs,
-        "Key outcomes and balanced Group 2 ownership",
+        "Key outcomes and Group 2 ownership",
         "Delivered as a verified offline PKM-KC prototype ready for field validation.",
         slide_num=11,
         total_slides=total,
@@ -1046,11 +1046,11 @@ def build_deck() -> None:
 
     add_rounded_card(s11, 6.88, 1.72, 5.70, 4.92, fill=BG_ELEVATED, radius_in=0.17)
     team = [
-        ("Timothy S. Darmawan (33.4%)", "System architecture, PE subprocess isolation, LightGBM + TreeSHAP, pytest"),
-        ("Nathan J. A. Kurniawan (33.3%)", "EMBER2024 temporal audit, Colab Ultra training and evaluation"),
-        ("Cornelius N. Bedu (33.3%)", "Streamlit UI, Bahasa Indonesia reports, user study and presentation"),
+        ("Timothy S. Darmawan (50%)", "Lead architecture, Colab LightGBM + TreeSHAP, PE isolation, Streamlit MVP, report and deck"),
+        ("Nathan J. A. Kurniawan (25%)", "Problem scoping, metric/ablation review, Stage 06 benign PE testing and Q&A"),
+        ("Cornelius N. Bedu (25%)", "UMKM UX review, 10 to 15 user study, 60 to 90s demo clip and presentation"),
     ]
-    add_numbered_rows(s11, 7.22, 2.04, 5.02, 1.50, team, body_size=14.5)
+    add_numbered_rows(s11, 7.22, 2.04, 5.02, 1.50, team, body_size=14.0)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(OUT_PATH))

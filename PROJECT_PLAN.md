@@ -1,7 +1,7 @@
 # AppSentry — AoL Project Execution Plan
 
 **Project Title:** AppSentry: Local Static Malware Risk Detection for Windows PE (`.exe`/`.dll`) with Explainable Indonesian Security Reports  
-**Course:** Artificial Intelligence (`COMP6065001` in Assessment Form body / `COMP6056001` in Assessment Form filename — *confirm official code on BINUSMAYA*)  
+**Course:** Artificial Intelligence (`COMP6065001` — confirmed official course code)  
 **Academic Year / Semester:** 2026–2027 / Semester 3 (Odd Semester)  
 **Faculty / Class:** School of Computer Science — Class **LA07**  
 **Lecturer:** Satriadi Putra Santika (D7271)  
@@ -62,7 +62,7 @@ Confirm these 4 items with **Pak Satriadi Putra Santika (D7271)** before finaliz
 1. **SDG Alignment:** Confirm that AppSentry's mapping to **SDG #9 Problem (v) — Barriers to technology adoption in SMEs (UMKM)** is approved.
 2. **Library Policy:** Confirm permission to use `scikit-learn`, `lightgbm`, `thrember`/`pefile`, `signify`, and native TreeSHAP (`pred_contrib=True`) — emphasizing that **100% of models are trained from scratch by Group 2** (no pre-trained malware classifiers downloaded).
 3. **Report & Presentation Format:** Confirm Group 2's chosen **PKM-KC (*Karsa Cipta*)** report format (with Results & Evaluation chapter) and **live presentation + embedded backup demo clip** mode.
-4. **Course Code:** Confirm whether forms and cover pages should state `COMP6065001` (inside assessment table) or `COMP6056001` (assessment filename).
+4. **Course Code:** Confirmed official course code is `COMP6065001` (used across all submission forms).
 
 ---
 

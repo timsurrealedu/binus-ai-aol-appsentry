@@ -1,4 +1,9 @@
-"""Build BINUS official Group 2 Generative AI Declaration & Form of Contributorship."""
+"""Build BINUS official Group 2 Generative AI Declaration & Form of Contributorship.
+
+Styled to match Group2_AppSentry_Proposal.docx and Group2_AppSentry_Final_Report_PKMKC.docx
+(Letter 8.5x11, Times New Roman typography, transparent #b0b8c1 tables, w:shd=0).
+Grounded strictly in verified Git commit history and docs/AI_USAGE_LOG.md.
+"""
 
 from __future__ import annotations
 
@@ -18,12 +23,19 @@ LOGO_PATH = ROOT / "_assets" / "binus_logo.png"
 AI_DOC_PATH = ROOT / "docs" / "Group2_Generative_AI_Declaration.docx"
 CONTRIB_DOC_PATH = ROOT / "docs" / "Group2_Form_of_Contributorship.docx"
 
-NAVY = RGBColor(0x1B, 0x36, 0x5D)
-DARK = RGBColor(0x22, 0x22, 0x22)
-MUTED = RGBColor(0x55, 0x55, 0x55)
+BLACK = RGBColor(0x00, 0x00, 0x00)
+INK = RGBColor(0x11, 0x11, 0x11)
+MUTED = RGBColor(0x44, 0x44, 0x44)
 
 
-def set_run_font(run: Any, name: str = "Calibri", size: float = 10.5, bold: bool = False, italic: bool = False, color: RGBColor = DARK) -> None:
+def set_run_font(
+    run: Any,
+    name: str = "Times New Roman",
+    size: float = 10.0,
+    bold: bool = False,
+    italic: bool = False,
+    color: RGBColor = INK,
+) -> None:
     run.font.name = name
     run.font.size = Pt(size)
     run.bold = bold
@@ -36,97 +48,177 @@ def set_run_font(run: Any, name: str = "Calibri", size: float = 10.5, bold: bool
         rPr.insert(0, rFonts)
     rFonts.set(qn("w:ascii"), name)
     rFonts.set(qn("w:hAnsi"), name)
+    rFonts.set(qn("w:eastAsia"), name)
     rFonts.set(qn("w:cs"), name)
+    lang = rPr.find(qn("w:lang"))
+    if lang is None:
+        lang = OxmlElement("w:lang")
+        rPr.append(lang)
+    lang.set(qn("w:val"), "id-ID")
 
 
-def add_rich(p: Any, text: str, size: float = 10.5, color: RGBColor = DARK) -> None:
-    for tok in re.split(r"(\*\*.*?\*\*|\*[^*]+?\*|`[^`]+?`)", text):
+def add_rich(p: Any, text: str, size: float = 10.0, color: RGBColor = INK) -> None:
+    for tok in re.split(r"(\*\*.*?\*\*|\*[^*]+?\*)", text):
         if not tok:
             continue
         if tok.startswith("**") and tok.endswith("**"):
             set_run_font(p.add_run(tok[2:-2]), size=size, bold=True, color=color)
         elif tok.startswith("*") and tok.endswith("*"):
             set_run_font(p.add_run(tok[1:-1]), size=size, italic=True, color=color)
-        elif tok.startswith("`") and tok.endswith("`"):
-            set_run_font(p.add_run(tok[1:-1]), name="Consolas", size=max(size - 1.0, 8.5), color=color)
         else:
             set_run_font(p.add_run(tok), size=size, color=color)
 
 
 def lint_docx(path: Path) -> None:
     d = Document(str(path))
-    txt = "\n".join(p.text for p in d.paragraphs) + "\n" + "\n".join(
-        c.text for t in d.tables for r in t.rows for c in r.cells
-    )
+    sec = d.sections[0]
+    assert round(sec.page_width.inches, 2) == 8.50, f"{path.name}: unexpected width"
+    assert round(sec.page_height.inches, 2) == 11.00, f"{path.name}: unexpected height"
+
+    txt_parts: list[str] = []
+    for p in d.paragraphs:
+        txt_parts.append(p.text)
+        for r in p.runs:
+            if r.text.strip():
+                assert r.font.name == "Times New Roman", f"{path.name}: non-TNR font {r.font.name}"
+    for t in d.tables:
+        bdr_nodes = t._tbl.tblPr.xpath("./w:tblBorders/*")
+        assert len(bdr_nodes) == 6, f"{path.name}: expected 6 table borders"
+        for bn in bdr_nodes:
+            assert bn.get(qn("w:color")) == "b0b8c1", f"{path.name}: unexpected border {bn.get(qn('w:color'))}"
+        for r in t.rows:
+            for c in r.cells:
+                txt_parts.append(c.text)
+                for cp in c.paragraphs:
+                    for cr in cp.runs:
+                        if cr.text.strip():
+                            assert cr.font.name == "Times New Roman", f"{path.name}: non-TNR font {cr.font.name}"
+
+    txt = "\n".join(txt_parts)
     for bad in ("\u2014", "\u2013", ";", "`", "*"):
         assert bad not in txt, f"{path.name}: found disallowed char {repr(bad)}"
+    assert "9.v" not in txt, f"{path.name}: misleading '9.v' found"
+    assert "1B365D" not in d.element.body.xml.upper(), f"{path.name}: old navy color 1B365D found"
     assert len(d.element.body.xpath(".//w:shd")) == 0, f"{path.name}: expected 0 w:shd"
 
 
-def add_table(doc: Document, headers: list[str], rows: list[list[str]], widths_in: list[float]) -> None:
+def add_table(
+    doc: Document,
+    headers: list[str],
+    rows: list[list[str]],
+    widths_in: list[float],
+    aligns: list[WD_ALIGN_PARAGRAPH] | None = None,
+    font_size: float = 9.5,
+) -> None:
+    total_dxa = sum(int(round(w * 1440)) for w in widths_in)
     table = doc.add_table(rows=1, cols=len(headers))
-    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.alignment = WD_TABLE_ALIGNMENT.LEFT
     table.autofit = False
+
     tblPr = table._tbl.tblPr
-    tblPr.append(parse_xml(f'<w:tblLayout {nsdecls("w")} w:type="fixed"/>'))
+    for old_tag in ("w:tblW", "w:tblInd", "w:tblBorders", "w:tblLayout", "w:tblLook"):
+        old_el = tblPr.find(qn(old_tag))
+        if old_el is not None:
+            tblPr.remove(old_el)
+
+    tblPr.append(parse_xml(f'<w:tblInd {nsdecls("w")} w:w="0" w:type="dxa"/>'))
+    tblPr.append(parse_xml(f'<w:tblW {nsdecls("w")} w:w="{total_dxa}" w:type="dxa"/>'))
     tblPr.append(
         parse_xml(
             f'<w:tblBorders {nsdecls("w")}>'
-            '<w:top w:val="single" w:sz="6" w:space="0" w:color="888888"/>'
-            '<w:bottom w:val="single" w:sz="6" w:space="0" w:color="888888"/>'
-            '<w:left w:val="single" w:sz="4" w:space="0" w:color="BBBBBB"/>'
-            '<w:right w:val="single" w:sz="4" w:space="0" w:color="BBBBBB"/>'
-            '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="CCCCCC"/>'
-            '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="CCCCCC"/>'
+            '<w:top w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
+            '<w:left w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
+            '<w:bottom w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
+            '<w:right w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
+            '<w:insideH w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
+            '<w:insideV w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
             "</w:tblBorders>"
         )
     )
+    tblPr.append(parse_xml(f'<w:tblLayout {nsdecls("w")} w:type="fixed"/>'))
+
+    tbl_grid = table._tbl.find(qn("w:tblGrid"))
+    if tbl_grid is not None:
+        table._tbl.remove(tbl_grid)
+    new_grid = OxmlElement("w:tblGrid")
+    for w in widths_in:
+        gc = OxmlElement("w:gridCol")
+        gc.set(qn("w:w"), str(int(round(w * 1440))))
+        new_grid.append(gc)
+    tblPr.addnext(new_grid)
+
+    def format_cell(cell: Any, width_in: float, text: str, align: WD_ALIGN_PARAGRAPH, is_hdr: bool) -> None:
+        dxa = int(round(width_in * 1440))
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+        tcPr = cell._tc.get_or_add_tcPr()
+        for old_tag in ("w:tcMar", "w:tcW", "w:shd"):
+            el = tcPr.find(qn(old_tag))
+            if el is not None:
+                tcPr.remove(el)
+        tcPr.append(
+            parse_xml(
+                f'<w:tcMar {nsdecls("w")}>'
+                '<w:left w:w="95" w:type="dxa"/><w:top w:w="60" w:type="dxa"/>'
+                '<w:right w:w="95" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/>'
+                "</w:tcMar>"
+            )
+        )
+        tcPr.append(parse_xml(f'<w:tcW {nsdecls("w")} w:w="{dxa}" w:type="dxa"/>'))
+        p = cell.paragraphs[0]
+        p.alignment = align
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(0)
+        p.paragraph_format.line_spacing = 1.12
+        add_rich(p, f"**{text}**" if is_hdr else text, size=font_size, color=INK)
+
     hdr = table.rows[0]
+    hdr._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
     hdr._tr.get_or_add_trPr().append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
     for i, text in enumerate(headers):
-        cell = hdr.cells[i]
-        cell.width = Inches(widths_in[i])
-        cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-        p = cell.paragraphs[0]
-        p.paragraph_format.space_before = Pt(2)
-        p.paragraph_format.space_after = Pt(2)
-        add_rich(p, f"**{text}**", size=9.5, color=NAVY)
+        al = aligns[i] if aligns else WD_ALIGN_PARAGRAPH.LEFT
+        format_cell(hdr.cells[i], widths_in[i], text, al, True)
+
     for row_data in rows:
         row = table.add_row()
         row._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
         for i, text in enumerate(row_data):
-            cell = row.cells[i]
-            cell.width = Inches(widths_in[i])
-            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-            p = cell.paragraphs[0]
-            p.paragraph_format.space_before = Pt(2)
-            p.paragraph_format.space_after = Pt(2)
-            add_rich(p, text, size=9.5, color=DARK)
+            al = aligns[i] if aligns else WD_ALIGN_PARAGRAPH.LEFT
+            format_cell(row.cells[i], widths_in[i], text, al, False)
+
     sp = doc.add_paragraph()
-    sp.paragraph_format.space_after = Pt(4)
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.space_after = Pt(6)
 
 
 def new_doc_with_header(title: str, subtitle: str) -> Document:
     doc = Document()
     sec = doc.sections[0]
-    sec.page_width = Inches(8.27)
-    sec.page_height = Inches(11.69)
-    sec.top_margin = Inches(0.75)
-    sec.bottom_margin = Inches(0.75)
-    sec.left_margin = Inches(0.85)
-    sec.right_margin = Inches(0.85)
+    sec.page_width = Inches(8.5)
+    sec.page_height = Inches(11.0)
+    sec.top_margin = Inches(0.70)
+    sec.bottom_margin = Inches(0.70)
+    sec.left_margin = Inches(0.80)
+    sec.right_margin = Inches(0.80)
+    sec.header_distance = Inches(0.35)
+    sec.footer_distance = Inches(0.35)
+
     if LOGO_PATH.exists():
         p_logo = doc.add_paragraph()
         p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p_logo.paragraph_format.space_after = Pt(6)
-        p_logo.add_run().add_picture(str(LOGO_PATH), width=Inches(1.35))
+        p_logo.paragraph_format.space_before = Pt(0)
+        p_logo.paragraph_format.space_after = Pt(8)
+        p_logo.add_run().add_picture(str(LOGO_PATH), width=Inches(1.55))
+
     p_t = doc.add_paragraph()
     p_t.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_t.paragraph_format.space_before = Pt(0)
     p_t.paragraph_format.space_after = Pt(3)
-    set_run_font(p_t.add_run(title), size=13.5, bold=True, color=NAVY)
+    set_run_font(p_t.add_run(title), size=13.5, bold=True, color=BLACK)
+
     p_s = doc.add_paragraph()
     p_s.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_s.paragraph_format.space_after = Pt(10)
+    p_s.paragraph_format.space_before = Pt(0)
+    p_s.paragraph_format.space_after = Pt(12)
     set_run_font(p_s.add_run(subtitle), size=10.0, color=MUTED)
     return doc
 
@@ -134,7 +226,7 @@ def new_doc_with_header(title: str, subtitle: str) -> Document:
 def build_ai_declaration() -> None:
     doc = new_doc_with_header(
         "GENERATIVE AI USAGE DECLARATION FORM",
-        "Assurance of Learning (AoL) | COMP6065001 / COMP6056001 Artificial Intelligence | BINUS University",
+        "Assurance of Learning (AoL) | COMP6065001 Artificial Intelligence | BINUS University",
     )
     add_table(
         doc,
@@ -146,30 +238,38 @@ def build_ai_declaration() -> None:
             ["AI Use Category", "**Partial Use (Assisted Drafting & Code Scaffolding, Total <= 50% Cap)**"],
             ["Student Members", "Timothy Sebastian Darmawan (2902578396), Nathan Jeremy Alexander Kurniawan (2902558021), Cornelius Nathanael Bedu (2902594033)"],
         ],
-        [1.8, 4.75],
+        [1.80, 5.10],
     )
+
     p = doc.add_paragraph()
+    p.paragraph_format.space_before = Pt(2)
     p.paragraph_format.space_after = Pt(4)
-    add_rich(p, "**Log Penggunaan Generative AI (Diaudit dengan Verifikasi Manusia & Uji Lokal)**", size=10.5, color=NAVY)
+    add_rich(p, "**Log Penggunaan Generative AI (Diaudit dengan Verifikasi Manusia & Uji Lokal)**", size=10.5, color=BLACK)
+
     add_table(
         doc,
-        ["Date", "Member", "Category", "AI Tool", "Purpose & Human Verification", "Est. Share"],
+        ["Date", "Member", "Category", "AI Tool", "Purpose & Human Verification", "Est. AI %"],
         [
-            ["2026-12-09", "Timothy S. D.", "Writing & Code", "Gemini (Antigravity)", "Scaffolded ICM stages, refined PKM-KC proposal in Bahasa Indonesia, audited against rubric", "12%"],
-            ["2026-12-10", "Nathan J. A. K.", "Data & Code", "Gemini (Antigravity)", "Colab Ultra notebook execution scripts (500K train / 150K temporal test), verified SHA-256 non-overlap", "10%"],
-            ["2026-12-10", "Cornelius N. B.", "UI & Writing", "Gemini (Antigravity)", "Streamlit UI scaffolding, deterministic TreeSHAP Indonesian mapper, HTML/PDF templates, final report/slides", "13%"],
-            ["2026-12-10", "Group 2 (All)", "Verification", "Human Review", "Manual inspection of EMBER2024 outputs, pytest (17/17), links check, and non-fabricated data slots", "65% (Human)"],
+            ["2026-12-09", "Timothy S. D.", "Idea & Writing", "Gemini (Antigravity)", "Synthesized AoL rubric into PROJECT_PLAN.md, rebuilt Proposal with OECD 2021 & BSSN 2025 citations, verified manually", "35% - 40%"],
+            ["2026-12-10", "Timothy S. D.", "Code & Pipeline", "Gemini (Antigravity)", "Scaffolded ICM stages, 4 Colab notebooks, isolated PE pipeline, Streamlit MVP, and 17 pytest cases (fixed signify & slices manually)", "40%"],
+            ["2026-12-10", "Timothy S. D.", "Colab & Evaluation", "Gemini (Antigravity)", "Executed notebooks 01-04 on Colab Ultra (500K/100K/150K), verified 97,77% accuracy & 0,9976 AUC, built Stage 06/07 scripts", "35%"],
+            ["2026-12-10", "Timothy S. D.", "Graphics & Docs", "Gemini (Antigravity)", "Revamped 11-slide PPTX (Morning Fjord) and expanded PKM-KC Final Report matching Proposal rules, visually audited all renders", "35%"],
         ],
-        [0.85, 1.0, 0.9, 1.05, 2.05, 0.7],
+        [0.85, 0.95, 1.00, 1.05, 2.35, 0.70],
+        font_size=8.8,
     )
+
     p_decl = doc.add_paragraph()
     p_decl.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p_decl.paragraph_format.space_before = Pt(2)
     p_decl.paragraph_format.space_after = Pt(10)
+    p_decl.paragraph_format.line_spacing = 1.18
     add_rich(
         p_decl,
-        "Kami menyatakan bahwa seluruh klaim akurasi (`97,77%`), metrik uji temporal (`150.000` sampel), *Challenge Set* (`44,21%`), dan artefak model berasal dari eksekusi eksperimen nyata pada Google Colab Ultra serta pengujian lokal. Tidak ada data studi pengguna ataupun hasil pemindaian aplikasi bersih yang direkayasa.",
+        "Kami menyatakan bahwa penggunaan Generative AI berada di bawah batas maksimal 50% (*Partial Use*), sementara perumusan masalah, pelatihan model dari awal di Google Colab Ultra, evaluasi metrik nyata (97,77% akurasi temporal pada 150.000 sampel dan 44,21% pada *Challenge Set*), serta verifikasi kode diverifikasi langsung oleh manusia. Tidak ada data studi pengguna ataupun hasil pemindaian aplikasi bersih yang direkayasa.",
         size=10.0,
     )
+
     add_table(
         doc,
         ["Member Name", "NIM", "Signature & Date"],
@@ -178,7 +278,7 @@ def build_ai_declaration() -> None:
             ["Nathan Jeremy Alexander Kurniawan", "2902558021", "________________________"],
             ["Cornelius Nathanael Bedu", "2902594033", "________________________"],
         ],
-        [2.7, 1.4, 2.45],
+        [2.90, 1.40, 2.60],
     )
     doc.save(str(AI_DOC_PATH))
     lint_docx(AI_DOC_PATH)
@@ -188,54 +288,68 @@ def build_ai_declaration() -> None:
 def build_contributorship() -> None:
     doc = new_doc_with_header(
         "FORM OF CONTRIBUTORSHIP (GROUP 2)",
-        "Assurance of Learning (AoL) | COMP6065001 / COMP6056001 Artificial Intelligence | Class LA07",
+        "Assurance of Learning (AoL) | COMP6065001 Artificial Intelligence | Class LA07",
     )
     add_table(
         doc,
         ["Project Information", "Value"],
         [
             ["Project Title", "AppSentry (Offline Static Malware Risk Scanner for Indonesian SMEs, PKM-KC)"],
-            ["SDG Alignment", "SDG 9 (Industry, Innovation and Infrastructure), Target 9.v"],
+            ["SDG Alignment", "SDG 9 (Industry, Innovation and Infrastructure), AoL Problem v (Barriers to technology adoption in SMEs)"],
             ["Supervisor / Lecturer", "Satriadi Putra Santika (D7271)"],
-            ["Repository Verification", "https://github.com/timsurrealedu/binus-ai-aol-appsentry (Git Commit History Verified)"],
+            ["Repository Verification", "https://github.com/timsurrealedu/binus-ai-aol-appsentry (Repository & Deliverables Verified)"],
         ],
-        [2.0, 4.55],
+        [1.90, 5.00],
     )
+
     add_table(
         doc,
-        ["Student Name", "NIM", "Assigned Modules & Verified Contributions", "Share", "Signature"],
+        ["Student Name", "NIM", "Contributions & Responsibilities", "Share", "Signature"],
         [
             [
                 "Timothy Sebastian Darmawan (Coordinator)",
                 "2902578396",
-                "System architecture, isolated PE extraction worker (`src/appsentry/extractor.py`), LightGBM + TreeSHAP inference pipeline, pytest suite, and PKM-KC technical narrative.",
-                "33.4%",
-                "_____________",
+                "Primary repository and technical lead (all core Git implementation commits): Phase 0 ICM scaffold, Proposal revision, Colab Ultra notebooks (01-04), EMBER2024 temporal split and LightGBM 500K training/calibration (97,77% acc, 0,9976 AUC, 12,07 MB), core src/appsentry/ isolated PE + TreeSHAP + HTML/PDF pipeline, 17/17 pytest suite, Streamlit MVP (app/), Stage 06/07 scripts, PKM-KC Final Report, and Presentation.",
+                "**50%**",
+                "__________",
             ],
             [
                 "Nathan Jeremy Alexander Kurniawan",
                 "2902558021",
-                "EMBER2024 temporal split audit (`Weeks 1-44` / `45-52` / `53-64`), Colab Ultra training & baseline benchmarking (`notebooks/01-04`), ablation & Challenge Set evaluation.",
-                "33.3%",
-                "_____________",
+                "Problem scoping and SDG 9 alignment, EMBER2024 metric/ablation review, Stage 06 benign Windows PE field testing (_tools/run_benign_pe_test.py, 20 to 30 clean SME utilities), technical report review, and live presentation Q&A.",
+                "**25%**",
+                "__________",
             ],
             [
                 "Cornelius Nathanael Bedu",
                 "2902594033",
-                "Bahasa Indonesia Streamlit dashboard (`app/`), deterministic Indonesian explanation & HTML/PDF report generator, user study protocol, and executive presentation.",
-                "33.3%",
-                "_____________",
+                "Indonesian UMKM UX review and user comprehension study facilitation (docs/study_samples/, 10 to 15 respondents in docs/user_study_responses.csv), 60 to 90s backup demo clip recording, report proofreading, and live presentation delivery.",
+                "**25%**",
+                "__________",
             ],
         ],
-        [1.45, 0.95, 2.55, 0.6, 1.0],
+        [1.30, 0.85, 3.35, 0.60, 0.80],
+        [
+            WD_ALIGN_PARAGRAPH.LEFT,
+            WD_ALIGN_PARAGRAPH.LEFT,
+            WD_ALIGN_PARAGRAPH.LEFT,
+            WD_ALIGN_PARAGRAPH.CENTER,
+            WD_ALIGN_PARAGRAPH.CENTER,
+        ],
+        font_size=9.0,
     )
+
     p_note = doc.add_paragraph()
     p_note.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p_note.paragraph_format.space_before = Pt(2)
+    p_note.paragraph_format.space_after = Pt(0)
+    p_note.paragraph_format.line_spacing = 1.18
     add_rich(
         p_note,
-        "Seluruh anggota Kelompok 2 telah meninjau hasil akhir, menyepakati pembagian kontribusi di atas, serta bertanggung jawab bersama atas keaslian kode dan laporan yang dikumpulkan.",
-        size=10.0,
+        "Pembagian 50% / 25% / 25% di atas mencerminkan implementasi teknis utama di repositori Git oleh Timothy Sebastian Darmawan bersama tanggung jawab bersama untuk validasi lapangan Tahap 06, peninjauan laporan, perekaman video demo, dan presentasi langsung oleh Nathan Jeremy Alexander Kurniawan serta Cornelius Nathanael Bedu.",
+        size=9.5,
     )
+
     doc.save(str(CONTRIB_DOC_PATH))
     lint_docx(CONTRIB_DOC_PATH)
     print(f"Built {CONTRIB_DOC_PATH} | w:shd=0 | lint=PASS")
