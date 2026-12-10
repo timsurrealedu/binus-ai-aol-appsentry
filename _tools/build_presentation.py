@@ -432,7 +432,7 @@ def build_deck() -> None:
     add_hairline(s1, 0.85, 5.45, 11.63, BORDER_TRAY, 0.8)
 
     meta_cols = [
-        ("Program and SDG", "PKM-KC Karsa Cipta\nSDG 9 Target 9.v (SME safety)", 0.85, 3.1),
+        ("Program and SDG", "PKM-KC Karsa Cipta\nSDG 9, SME tech adoption (AoL v)", 0.85, 3.1),
         (
             "Group 2, Class LA07",
             "Timothy S. Darmawan (2902578396)\nNathan J. A. Kurniawan (2902558021)\nCornelius N. Bedu (2902594033)",
@@ -489,12 +489,12 @@ def build_deck() -> None:
     tf_p2 = add_textbox(s2, 8.60, 2.00, 3.66, 2.00)
     p2_0 = tf_p2.paragraphs[0]
     p2_0.space_after = Pt(6)
-    set_run(p2_0.add_run(), "SDG 9.v", font=FONT_DISPLAY, size=36, bold=True, color=PLATE_INK)
+    set_run(p2_0.add_run(), "SDG 9", font=FONT_DISPLAY, size=36, bold=True, color=PLATE_INK)
     p2_1 = tf_p2.add_paragraph()
     p2_1.line_spacing = 1.25
     set_run(
         p2_1.add_run(),
-        "Resilient technology adoption for SMEs amid 330.5M cyber anomalies logged in 2024 (BSSN, 2025).",
+        "Overcoming SME technology adoption barriers (AoL Problem v) amid 330.5M cyber anomalies in 2024 (BSSN, 2025).",
         font=FONT_SANS,
         size=14.5,
         color=PLATE_MUTED,
