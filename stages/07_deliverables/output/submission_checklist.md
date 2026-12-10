@@ -3,8 +3,8 @@
 | Deliverable | Path | Status | Notes |
 | :--- | :--- | :--- | :--- |
 | PKM-KC Proposal (Revised) | `Group2_AppSentry_Proposal.docx` | Ready | 5 pages, SDG 9.v grounded, transparent tables (`w:shd=0`) |
-| PKM-KC Final Report | `docs/Group2_AppSentry_Final_Report_PKMKC.docx` | Ready | Grounded in `eval_summary.json`, 3 plots embedded, `[MENUNGGU DATA NYATA]` slots |
-| Executive Presentation (11 Slides) | `docs/Group2_AppSentry_Presentation.pptx` | Ready | 16:9 Gruvbox Phosphor theme, visually verified via LibreOffice render |
+| PKM-KC Final Report | `docs/Group2_AppSentry_Final_Report_PKMKC.docx` | Ready | Matches `Group2_AppSentry_Proposal.docx` cover, Times New Roman styling, and transparent table rules |
+| Executive Presentation (11 Slides) | `docs/Group2_AppSentry_Presentation.pptx` | Ready | 16:9 Timmy's Touch v4.2.0 Morning Fjord theme, Newsreader + DM Sans |
 | Live Demo Script (60–90s) | `docs/DEMO_SCRIPT_60_90S.md` | Ready | Covers offline guarantee, Safe Demo Mode, TreeSHAP & PDF/HTML export |
 | Generative AI Declaration Form | `docs/Group2_Generative_AI_Declaration.docx` | Ready | `Partial Use (<= 50%)`, pre-filled from `docs/AI_USAGE_LOG.md` |
 | Form of Contributorship | `docs/Group2_Form_of_Contributorship.docx` | Ready | 33.4% / 33.3% / 33.3% split, awaiting signatures |

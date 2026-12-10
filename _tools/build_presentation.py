@@ -1,391 +1,1086 @@
-"""Build 11-slide 16:9 Gruvbox Phosphor executive presentation for AppSentry.
+"""Build 11-slide 16:9 Timmy's Touch v4.2.0 (Morning Fjord) deck for AppSentry.
+
+Design Read:
+Reading this as: 11-slide 16:9 university PKM-KC technical presentation deck for
+BINUS AI lecturers and peers in Deck mode, palette Morning Fjord, dials 6/1/4.
 
 Output: docs/Group2_AppSentry_Presentation.pptx
 """
 
 from __future__ import annotations
 
+import io
 import json
+from collections import deque
 from pathlib import Path
 from typing import Any
 
+from PIL import Image
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml import parse_xml
+from pptx.oxml.ns import nsdecls, qn
 from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_PATH = ROOT / "docs" / "Group2_AppSentry_Presentation.pptx"
+LOGO_PATH = ROOT / "_assets" / "binus_logo.png"
 EVAL_PATH = ROOT / "models" / "eval_summary.json"
+META_PATH = ROOT / "models" / "model_metadata.json"
 SPLIT_PATH = ROOT / "stages" / "01_data-audit" / "output" / "split_manifest.json"
 PLOTS_DIR = ROOT / "stages" / "06_evaluation-study" / "output" / "plots"
 
-# Gruvbox Phosphor palette
-BG = RGBColor(0x17, 0x15, 0x12)
-BAY = RGBColor(0x20, 0x1D, 0x19)
-WELL = RGBColor(0x28, 0x24, 0x19)
-BORDER = RGBColor(0x46, 0x3E, 0x34)
-INK = RGBColor(0xEB, 0xDB, 0xB2)
-MUTED = RGBColor(0xD5, 0xC4, 0xA1)
-AMBER = RGBColor(0xFA, 0xBD, 0x2F)
-TERRA = RGBColor(0xE8, 0x6A, 0x2C)
-TEAL = RGBColor(0x78, 0xB0, 0xA0)
-WHITE = RGBColor(0xFF, 0xFD, 0xF8)
+# Timmy's Touch v4.2.0: Morning Fjord tokens
+BG_TOP = "F5F9F8"
+BG_BOTTOM = "E6EFED"
+BG_0 = RGBColor(0xED, 0xF3, 0xF2)
+BG_1 = RGBColor(0xE3, 0xEC, 0xEA)
+BG_ELEVATED = RGBColor(0xF7, 0xFB, 0xFA)
+BG_WELL = RGBColor(0xD8, 0xE4, 0xE2)
+
+BORDER_WHISPER = RGBColor(0xCD, 0xDB, 0xD9)
+BORDER_DIVIDER = RGBColor(0xD5, 0xE1, 0xDF)
+BORDER_TRAY = RGBColor(0xC9, 0xD7, 0xD5)
+
+FG_0 = RGBColor(0x14, 0x25, 0x2C)
+FG_1 = RGBColor(0x29, 0x3D, 0x45)
+FG_2 = RGBColor(0x46, 0x5D, 0x66)
+
+ACCENT = RGBColor(0x18, 0x5D, 0x78)
+ACCENT_SOFT = RGBColor(0xDC, 0xE8, 0xEC)
+ACCENT_INK = RGBColor(0xF5, 0xFA, 0xF9)
+
+PLATE_SOLID = RGBColor(0x18, 0x32, 0x3D)
+PLATE_INK = RGBColor(0xEF, 0xF6, 0xF5)
+PLATE_MUTED = RGBColor(0xB8, 0xCE, 0xD4)
+PLATE_DIVIDER = RGBColor(0x31, 0x50, 0x5C)
+
+WARN_BG = RGBColor(0xEF, 0xE3, 0xD2)
+WARN_FG = RGBColor(0x4F, 0x2E, 0x04)
+
+FONT_DISPLAY = "Newsreader"
+FONT_SANS = "DM Sans"
+
+SLIDE_W = 13.333
+SLIDE_H = 7.5
 
 
-def new_slide(prs: Presentation, kicker: str, title: str, slide_num: int) -> Any:
-    slide = prs.slides.add_slide(prs.slide_layouts[6])  # blank
-    bg = slide.background.fill
-    bg.solid()
-    bg.fore_color.rgb = BG
-
-    # Top 4px terracotta signal bar
-    bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(0.08))
-    bar.fill.solid()
-    bar.fill.fore_color.rgb = TERRA
-    bar.line.fill.background()
-
-    # Kicker
-    if kicker:
-        tb_k = slide.shapes.add_textbox(Inches(0.75), Inches(0.32), Inches(10.5), Inches(0.35))
-        tf_k = tb_k.text_frame
-        tf_k.margin_left = tf_k.margin_top = tf_k.margin_right = tf_k.margin_bottom = 0
-        p_k = tf_k.paragraphs[0]
-        r_k = p_k.add_run()
-        r_k.text = kicker.upper()
-        r_k.font.name = "Calibri"
-        r_k.font.size = Pt(13)
-        r_k.font.bold = True
-        r_k.font.color.rgb = TEAL
-
-    # Title (>= 28pt)
-    if title:
-        tb_t = slide.shapes.add_textbox(Inches(0.75), Inches(0.68), Inches(11.8), Inches(0.75))
-        tf_t = tb_t.text_frame
-        tf_t.word_wrap = True
-        tf_t.margin_left = tf_t.margin_top = tf_t.margin_right = tf_t.margin_bottom = 0
-        p_t = tf_t.paragraphs[0]
-        r_t = p_t.add_run()
-        r_t.text = title
-        r_t.font.name = "Calibri"
-        r_t.font.size = Pt(30)
-        r_t.font.bold = True
-        r_t.font.color.rgb = INK
-
-    # Footer
-    tb_f = slide.shapes.add_textbox(Inches(0.75), Inches(7.02), Inches(11.83), Inches(0.32))
-    tf_f = tb_f.text_frame
-    tf_f.margin_left = tf_f.margin_top = tf_f.margin_right = tf_f.margin_bottom = 0
-    p_f = tf_f.paragraphs[0]
-    p_f.alignment = PP_ALIGN.RIGHT
-    r_f = p_f.add_run()
-    r_f.text = f"AppSentry | Group 2 LA07 BINUS AoL AI   |   {slide_num} / 11"
-    r_f.font.name = "Calibri"
-    r_f.font.size = Pt(12)
-    r_f.font.color.rgb = MUTED
-    return slide
+def apply_canvas_gradient(slide: Any) -> None:
+    """Apply subtle Morning Fjord atmospheric top-to-bottom canvas gradient."""
+    c_sld = slide._element.cSld
+    old_bg = c_sld.find(qn("p:bg"))
+    if old_bg is not None:
+        c_sld.remove(old_bg)
+    bg_xml = parse_xml(
+        f'<p:bg {nsdecls("p", "a")}>'
+        "<p:bgPr>"
+        '<a:gradFill flip="none" rotWithShape="1">'
+        "<a:gsLst>"
+        f'<a:gs pos="0"><a:srgbClr val="{BG_TOP}"/></a:gs>'
+        f'<a:gs pos="55000"><a:srgbClr val="EDF3F2"/></a:gs>'
+        f'<a:gs pos="100000"><a:srgbClr val="{BG_BOTTOM}"/></a:gs>'
+        "</a:gsLst>"
+        '<a:lin ang="5400000" scaled="1"/>'
+        "</a:gradFill>"
+        "<a:effectLst/>"
+        "</p:bgPr>"
+        "</p:bg>"
+    )
+    c_sld.insert(0, bg_xml)
 
 
-def add_card(slide: Any, left: float, top: float, width: float, height: float, fill_color: RGBColor = BAY, accent_color: RGBColor | None = None) -> Any:
-    box = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(left), Inches(top), Inches(width), Inches(height))
-    box.fill.solid()
-    box.fill.fore_color.rgb = fill_color
-    box.line.color.rgb = BORDER
-    box.line.width = Pt(1.2)
-    if accent_color is not None:
-        strip = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(left), Inches(top), Inches(0.08), Inches(height))
-        strip.fill.solid()
-        strip.fill.fore_color.rgb = accent_color
-        strip.line.fill.background()
-    return box
+def apply_no_shadow(shape: Any) -> None:
+    """Explicitly clear default PowerPoint shape shadow."""
+    sp_pr = shape._element.spPr
+    old_eff = sp_pr.find(qn("a:effectLst"))
+    if old_eff is not None:
+        sp_pr.remove(old_eff)
+    sp_pr.append(parse_xml(f'<a:effectLst {nsdecls("a")}/>'))
 
 
-def add_bullets(slide: Any, left: float, top: float, width: float, height: float, items: list[tuple[str, str]], font_size: int = 19) -> None:
+def apply_whisper_shadow(shape: Any) -> None:
+    """Attach a whisper-light DrawingML outer shadow (#14252c at 6% alpha)."""
+    sp_pr = shape._element.spPr
+    old_eff = sp_pr.find(qn("a:effectLst"))
+    if old_eff is not None:
+        sp_pr.remove(old_eff)
+    eff_xml = parse_xml(
+        f'<a:effectLst {nsdecls("a")}>'
+        '<a:outerShdw blurRad="114300" dist="25400" dir="5400000" algn="ctr" rotWithShape="0">'
+        '<a:srgbClr val="14252C"><a:alpha val="6000"/></a:srgbClr>'
+        "</a:outerShdw>"
+        "</a:effectLst>"
+    )
+    sp_pr.append(eff_xml)
+
+
+def set_run(
+    run: Any,
+    text: str,
+    *,
+    font: str = FONT_SANS,
+    size: float = 16.0,
+    bold: bool = False,
+    italic: bool = False,
+    color: RGBColor = FG_0,
+    lang: str = "en-US",
+) -> Any:
+    """Configure run text, font, color, and explicit spellcheck language."""
+    run.text = text
+    run.font.name = font
+    run.font.size = Pt(size)
+    run.font.bold = bold
+    run.font.italic = italic
+    run.font.color.rgb = color
+    r_pr = run._r.get_or_add_rPr()
+    r_pr.set("lang", lang)
+    return run
+
+
+def add_rounded_card(
+    slide: Any,
+    left: float,
+    top: float,
+    width: float,
+    height: float,
+    *,
+    fill: RGBColor = BG_ELEVATED,
+    border: RGBColor | None = BORDER_WHISPER,
+    border_pt: float = 0.75,
+    radius_in: float = 0.17,
+    shadow: bool = True,
+) -> Any:
+    """Create a concentric rounded-rectangle surface."""
+    shp = slide.shapes.add_shape(
+        MSO_SHAPE.ROUNDED_RECTANGLE,
+        Inches(left),
+        Inches(top),
+        Inches(width),
+        Inches(height),
+    )
+    shp.adjustments[0] = min(0.5, radius_in / min(width, height))
+    shp.fill.solid()
+    shp.fill.fore_color.rgb = fill
+    if border is not None:
+        shp.line.color.rgb = border
+        shp.line.width = Pt(border_pt)
+    else:
+        shp.line.fill.background()
+    if shadow:
+        apply_whisper_shadow(shp)
+    else:
+        apply_no_shadow(shp)
+    return shp
+
+
+def add_hairline(
+    slide: Any,
+    left: float,
+    top: float,
+    width: float,
+    color: RGBColor = BORDER_DIVIDER,
+    pt: float = 0.75,
+) -> Any:
+    """Add a clean horizontal connector hairline."""
+    line = slide.shapes.add_connector(
+        MSO_CONNECTOR.STRAIGHT,
+        Inches(left),
+        Inches(top),
+        Inches(left + width),
+        Inches(top),
+    )
+    line.line.color.rgb = color
+    line.line.width = Pt(pt)
+    apply_no_shadow(line)
+    return line
+
+
+def add_textbox(
+    slide: Any,
+    left: float,
+    top: float,
+    width: float,
+    height: float,
+    *,
+    anchor: MSO_ANCHOR = MSO_ANCHOR.TOP,
+) -> Any:
+    """Create a clean margin-free textbox with word wrap enabled."""
     tb = slide.shapes.add_textbox(Inches(left), Inches(top), Inches(width), Inches(height))
     tf = tb.text_frame
     tf.word_wrap = True
-    tf.margin_left = tf.margin_top = tf.margin_right = tf.margin_bottom = 0
-    for idx, (lead, body) in enumerate(items):
-        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
-        p.space_after = Pt(12)
-        p.line_spacing = 1.2
-        r0 = p.add_run()
-        r0.text = "> "
-        r0.font.name = "Calibri"
-        r0.font.size = Pt(font_size)
-        r0.font.bold = True
-        r0.font.color.rgb = AMBER
-
-        r1 = p.add_run()
-        r1.text = lead + " "
-        r1.font.name = "Calibri"
-        r1.font.size = Pt(font_size)
-        r1.font.bold = True
-        r1.font.color.rgb = INK
-
-        r2 = p.add_run()
-        r2.text = body
-        r2.font.name = "Calibri"
-        r2.font.size = Pt(font_size)
-        r2.font.color.rgb = MUTED
+    tf.vertical_anchor = anchor
+    tf.margin_left = 0
+    tf.margin_right = 0
+    tf.margin_top = 0
+    tf.margin_bottom = 0
+    return tf
 
 
-def add_kpi_tile(slide: Any, left: float, top: float, width: float, height: float, value: str, label: str, accent: RGBColor = AMBER) -> None:
-    add_card(slide, left, top, width, height, WELL, accent)
-    tb = slide.shapes.add_textbox(Inches(left + 0.24), Inches(top + 0.22), Inches(width - 0.36), Inches(height - 0.36))
-    tf = tb.text_frame
-    tf.word_wrap = True
-    tf.margin_left = tf.margin_top = tf.margin_right = tf.margin_bottom = 0
-    p1 = tf.paragraphs[0]
-    p1.space_after = Pt(4)
-    r1 = p1.add_run()
-    r1.text = value
-    r1.font.name = "Calibri"
-    r1.font.size = Pt(34)
-    r1.font.bold = True
-    r1.font.color.rgb = accent
+def new_slide(
+    prs: Presentation,
+    title: str | None = None,
+    subtitle: str | None = None,
+    slide_num: int = 1,
+    total_slides: int = 11,
+    *,
+    show_footer: bool = True,
+) -> Any:
+    """Create a blank 16:9 slide with Morning Fjord canvas, title, and quiet footer."""
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    apply_canvas_gradient(slide)
 
-    p2 = tf.add_paragraph()
-    r2 = p2.add_run()
-    r2.text = label
-    r2.font.name = "Calibri"
-    r2.font.size = Pt(18)
-    r2.font.color.rgb = INK
+    if title:
+        tf_t = add_textbox(slide, 0.75, 0.52, 11.83, 0.72)
+        p_t = tf_t.paragraphs[0]
+        p_t.line_spacing = 1.12
+        set_run(p_t.add_run(), title, font=FONT_DISPLAY, size=29, bold=True, color=FG_0)
+
+    if subtitle:
+        tf_s = add_textbox(slide, 0.75, 1.16, 11.4, 0.42)
+        p_s = tf_s.paragraphs[0]
+        set_run(p_s.add_run(), subtitle, font=FONT_SANS, size=14.5, color=FG_2)
+
+    if show_footer:
+        add_hairline(slide, 0.75, 6.92, 11.83, BORDER_DIVIDER, 0.6)
+        tf_fl = add_textbox(slide, 0.75, 7.00, 7.5, 0.30)
+        p_fl = tf_fl.paragraphs[0]
+        set_run(p_fl.add_run(), "AppSentry, Group 2 LA07", font=FONT_SANS, size=10.5, color=FG_2)
+
+        tf_fr = add_textbox(slide, 9.50, 7.00, 3.08, 0.30)
+        p_fr = tf_fr.paragraphs[0]
+        p_fr.alignment = PP_ALIGN.RIGHT
+        set_run(p_fr.add_run(), f"Slide {slide_num} of {total_slides}", font=FONT_SANS, size=10.5, color=FG_2)
+
+    return slide
+
+
+def transparent_binus_logo() -> io.BytesIO:
+    """Flood-fill outer near-white background pixels of BINUS logo to alpha=0."""
+    img = Image.open(LOGO_PATH).convert("RGBA")
+    w, h = img.size
+    px = img.load()
+    visited = [[False] * h for _ in range(w)]
+    queue: deque[tuple[int, int]] = deque()
+
+    def is_bg(r: int, g: int, b: int) -> bool:
+        return r >= 238 and g >= 238 and b >= 238
+
+    for x in range(w):
+        for y in (0, h - 1):
+            r, g, b, _ = px[x, y]
+            if is_bg(r, g, b):
+                visited[x][y] = True
+                queue.append((x, y))
+    for y in range(h):
+        for x in (0, w - 1):
+            if not visited[x][y]:
+                r, g, b, _ = px[x, y]
+                if is_bg(r, g, b):
+                    visited[x][y] = True
+                    queue.append((x, y))
+
+    while queue:
+        cx, cy = queue.popleft()
+        px[cx, cy] = (255, 255, 255, 0)
+        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+            if 0 <= nx < w and 0 <= ny < h and not visited[nx][ny]:
+                r, g, b, _ = px[nx, ny]
+                if is_bg(r, g, b):
+                    visited[nx][ny] = True
+                    queue.append((nx, ny))
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return buf
+
+
+def tint_plot_background(img_path: Path, target_rgb: tuple[int, int, int] = (0xF7, 0xFB, 0xFA)) -> io.BytesIO:
+    """Remap pure/near-white plot canvas pixels to #f7fbfa so charts sit seamlessly on cards."""
+    img = Image.open(img_path).convert("RGB")
+    px = img.load()
+    w, h = img.size
+    tr, tg, tb = target_rgb
+    for y in range(h):
+        for x in range(w):
+            r, g, b = px[x, y]
+            if r >= 248 and g >= 248 and b >= 248:
+                px[x, y] = (tr, tg, tb)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return buf
+
+
+def add_numbered_rows(
+    slide: Any,
+    left: float,
+    top: float,
+    width: float,
+    row_height: float,
+    items: list[tuple[str, str]],
+    *,
+    divider_color: RGBColor = BORDER_DIVIDER,
+    num_color: RGBColor = ACCENT,
+    title_color: RGBColor = FG_0,
+    body_color: RGBColor = FG_1,
+    body_size: float = 15.0,
+) -> None:
+    """Render clean numbered rows separated by subtle horizontal hairlines."""
+    for idx, (head, desc) in enumerate(items):
+        y = top + idx * row_height
+        tf_n = add_textbox(slide, left, y + 0.02, 0.42, 0.42)
+        p_n = tf_n.paragraphs[0]
+        set_run(p_n.add_run(), f"{idx + 1}", font=FONT_SANS, size=18, bold=True, color=num_color)
+
+        tf_b = add_textbox(slide, left + 0.44, y, width - 0.44, row_height - 0.14)
+        p_h = tf_b.paragraphs[0]
+        p_h.space_after = Pt(3)
+        set_run(p_h.add_run(), head, font=FONT_SANS, size=16.5, bold=True, color=title_color)
+
+        p_d = tf_b.add_paragraph()
+        p_d.line_spacing = 1.22
+        set_run(p_d.add_run(), desc, font=FONT_SANS, size=body_size, color=body_color)
+
+        if idx < len(items) - 1:
+            add_hairline(slide, left, y + row_height - 0.11, width, divider_color, 0.6)
+
+
+def set_cell_borders_horizontal(cell: Any, top_hex: str | None, bottom_hex: str | None, sz_emu: int = 9525) -> None:
+    """Set horizontal-only borders on a DrawingML table cell."""
+    tc_pr = cell._tc.get_or_add_tcPr()
+    for tag in ("a:lnL", "a:lnR", "a:lnT", "a:lnB"):
+        old = tc_pr.find(qn(tag))
+        if old is not None:
+            tc_pr.remove(old)
+
+    def make_ln(name: str, hex_val: str | None) -> Any:
+        if hex_val is None:
+            return parse_xml(f'<a:{name} {nsdecls("a")} w="0"><a:noFill/></a:{name}>')
+        return parse_xml(
+            f'<a:{name} {nsdecls("a")} w="{sz_emu}" cap="flat" cmpd="sng" algn="ctr">'
+            f'<a:solidFill><a:srgbClr val="{hex_val}"/></a:solidFill>'
+            f"</a:{name}>"
+        )
+
+    tc_pr.append(make_ln("lnL", None))
+    tc_pr.append(make_ln("lnR", None))
+    tc_pr.append(make_ln("lnT", top_hex))
+    tc_pr.append(make_ln("lnB", bottom_hex))
 
 
 def build_deck() -> None:
     eval_data = json.loads(EVAL_PATH.read_text(encoding="utf-8"))
+    meta_data = json.loads(META_PATH.read_text(encoding="utf-8"))
     split_data = json.loads(SPLIT_PATH.read_text(encoding="utf-8"))
     m_by_name = {item["model"]: item for item in eval_data["models"]}
     lgb = m_by_name["LightGBM (AppSentry 500K)"]
+    lgb_cm = lgb["confusion_matrix"]
+    ablation_map = {item["ablated_group"]: item for item in eval_data["ablation"]}
 
     prs = Presentation()
-    prs.slide_width = Inches(13.333)
-    prs.slide_height = Inches(7.5)
+    prs.slide_width = Inches(SLIDE_W)
+    prs.slide_height = Inches(SLIDE_H)
+    total = 11
 
-    # Slide 1: Cover
-    s1 = new_slide(prs, "", "", 1)
-    add_card(s1, 0.85, 1.3, 11.63, 4.75, BAY, TERRA)
-    tb1 = s1.shapes.add_textbox(Inches(1.25), Inches(1.65), Inches(10.8), Inches(4.1))
-    tf1 = tb1.text_frame
-    tf1.word_wrap = True
-    p0 = tf1.paragraphs[0]
-    p0.space_after = Pt(10)
-    r0 = p0.add_run()
-    r0.text = "PKM-KC  |  SDG 9 TARGET 9.v  |  OFFLINE AI SECURITY"
-    r0.font.name = "Calibri"
-    r0.font.size = Pt(16)
-    r0.font.bold = True
-    r0.font.color.rgb = AMBER
+    # ------------------------------------------------------------------
+    # Slide 1: Blueprint 1 - Open Horizon Cover
+    # ------------------------------------------------------------------
+    s1 = new_slide(prs, slide_num=1, total_slides=total, show_footer=False)
 
-    p1 = tf1.add_paragraph()
-    p1.space_after = Pt(14)
-    r1 = p1.add_run()
-    r1.text = "AppSentry: Offline PE Malware Risk Scanner with Indonesian TreeSHAP Explanations"
-    r1.font.name = "Calibri"
-    r1.font.size = Pt(36)
-    r1.font.bold = True
-    r1.font.color.rgb = INK
+    # Subtle sea-glass concentric orbital cushion in upper right
+    orb_outer = s1.shapes.add_shape(MSO_SHAPE.OVAL, Inches(9.35), Inches(-1.15), Inches(5.15), Inches(5.15))
+    orb_outer.fill.solid()
+    orb_outer.fill.fore_color.rgb = BG_1
+    orb_outer.line.color.rgb = BORDER_TRAY
+    orb_outer.line.width = Pt(1.0)
+    apply_no_shadow(orb_outer)
 
-    p2 = tf1.add_paragraph()
-    p2.space_after = Pt(20)
-    r2 = p2.add_run()
-    r2.text = "Protecting Indonesian SMEs from unverified Windows installers without cloud uploads or security jargon."
-    r2.font.name = "Calibri"
-    r2.font.size = Pt(20)
-    r2.font.color.rgb = MUTED
+    orb_inner = s1.shapes.add_shape(MSO_SHAPE.OVAL, Inches(10.35), Inches(-0.15), Inches(3.15), Inches(3.15))
+    orb_inner.fill.solid()
+    orb_inner.fill.fore_color.rgb = ACCENT_SOFT
+    orb_inner.line.fill.background()
+    apply_no_shadow(orb_inner)
 
-    p3 = tf1.add_paragraph()
-    r3 = p3.add_run()
-    r3.text = "Group 2 (LA07): Timothy Sebastian Darmawan (2902578396) | Nathan Jeremy A. K. (2902558021) | Cornelius Nathanael Bedu (2902594033)"
-    r3.font.name = "Calibri"
-    r3.font.size = Pt(18)
-    r3.font.color.rgb = TEAL
+    s1.shapes.add_picture(transparent_binus_logo(), Inches(0.85), Inches(0.72), width=Inches(1.55))
 
-    # Slide 2: Problem & SDG 9.v
-    s2 = new_slide(prs, "01 / Problem & SDG 9 Alignment", "Indonesian SMEs Face High Malware Exposure Without Local Guardrails", 2)
-    add_card(s2, 0.75, 1.65, 5.75, 4.95, BAY, TERRA)
-    add_bullets(s2, 1.05, 1.95, 5.2, 4.4, [
-        ("Zero IT security staff:", "SMEs install POS, accounting, and tax Windows binaries directly from unverified sources (OECD, 2021)."),
-        ("Cloud scanners leak privacy:", "Uploading proprietary installers to external services risks exposing business assets."),
-        ("Opaque English alerts:", "Raw detection ratios give SME owners no actionable Bahasa Indonesia next step."),
-    ], font_size=19)
-    add_kpi_tile(s2, 6.85, 1.65, 5.73, 2.3, "SDG 9.v", "Resilient technology adoption & digital safety for small enterprises (BSSN, 2025)", AMBER)
-    add_kpi_tile(s2, 6.85, 4.30, 5.73, 2.3, "100% Offline", "Zero network calls, zero file execution, local TreeSHAP explanation in Bahasa Indonesia", TEAL)
+    tf_title = add_textbox(s1, 0.85, 2.25, 10.6, 1.95)
+    p_t = tf_title.paragraphs[0]
+    p_t.line_spacing = 1.12
+    set_run(
+        p_t.add_run(),
+        "AppSentry: Offline PE malware risk scanner with Indonesian explanations",
+        font=FONT_DISPLAY,
+        size=42,
+        bold=True,
+        color=FG_0,
+    )
 
-    # Slide 3: Solution Overview
-    s3 = new_slide(prs, "02 / Solution Overview (PKM-KC)", "How AppSentry Turns Raw PE Binaries into Plain-Indonesian Guidance", 3)
-    steps = [
-        ("1. Validate & Isolate", "Check MZ/PE headers (<50 MB) inside a 25s subprocess worker so malformed files never crash the UI.", TERRA),
-        ("2. Extract 2,568 Features", "Compute exact EMBER2024 thrember v3 static vectors across 12 semantic PE feature groups.", AMBER),
-        ("3. Score & Explain", "LightGBM predicts risk tier (Low / Medium / High); TreeSHAP + evidence map to clear Indonesian actions.", TEAL),
+    tf_sub = add_textbox(s1, 0.85, 4.30, 8.9, 0.90)
+    p_sub = tf_sub.paragraphs[0]
+    p_sub.line_spacing = 1.28
+    set_run(
+        p_sub.add_run(),
+        "Protecting Indonesian SMEs from unverified Windows installers without cloud uploads or security jargon.",
+        font=FONT_SANS,
+        size=19,
+        color=FG_2,
+    )
+
+    add_hairline(s1, 0.85, 5.45, 11.63, BORDER_TRAY, 0.8)
+
+    meta_cols = [
+        ("Program and SDG", "PKM-KC Karsa Cipta\nSDG 9 Target 9.v (SME safety)", 0.85, 3.1),
+        (
+            "Group 2, Class LA07",
+            "Timothy S. Darmawan (2902578396)\nNathan J. A. Kurniawan (2902558021)\nCornelius N. Bedu (2902594033)",
+            4.35,
+            4.8,
+        ),
+        ("Course and Session", "Artificial Intelligence\nBINUS University, Slide 1 of 11", 9.65, 2.83),
     ]
-    for i, (head, desc, col) in enumerate(steps):
-        left = 0.75 + i * 4.05
-        add_card(s3, left, 1.75, 3.78, 4.75, BAY, col)
-        tb = s3.shapes.add_textbox(Inches(left + 0.25), Inches(2.05), Inches(3.3), Inches(4.2))
-        tf = tb.text_frame
-        tf.word_wrap = True
-        p_h = tf.paragraphs[0]
-        p_h.space_after = Pt(14)
-        rh = p_h.add_run()
-        rh.text = head
-        rh.font.name = "Calibri"
-        rh.font.size = Pt(22)
-        rh.font.bold = True
-        rh.font.color.rgb = col
-        p_b = tf.add_paragraph()
-        p_b.line_spacing = 1.25
-        rb = p_b.add_run()
-        rb.text = desc
-        rb.font.name = "Calibri"
-        rb.font.size = Pt(19)
-        rb.font.color.rgb = INK
+    for label, val, left, w in meta_cols:
+        tf_m = add_textbox(s1, left, 5.65, w, 1.35)
+        pm0 = tf_m.paragraphs[0]
+        pm0.space_after = Pt(4)
+        set_run(pm0.add_run(), label, font=FONT_SANS, size=12, bold=True, color=ACCENT)
+        pm1 = tf_m.add_paragraph()
+        pm1.line_spacing = 1.25
+        set_run(pm1.add_run(), val, font=FONT_SANS, size=13, color=FG_1)
 
-    # Slide 4: Dataset & Temporal Split Audit
-    s4 = new_slide(prs, "03 / Data Integrity & Leakage Prevention", "Chronological EMBER2024 Split with Zero SHA-256 Overlap", 4)
-    add_kpi_tile(s4, 0.75, 1.65, 3.75, 2.2, f"{split_data['train_count']:,}", "Train Set (Weeks 1 to 44)", AMBER)
-    add_kpi_tile(s4, 4.79, 1.65, 3.75, 2.2, f"{split_data['val_count']:,}", "Validation Set (Weeks 45 to 52)", TEAL)
-    add_kpi_tile(s4, 8.83, 1.65, 3.75, 2.2, f"{split_data['test_count']:,}", "Untouched Future Test (Weeks 53 to 64)", TERRA)
-    add_card(s4, 0.75, 4.2, 11.83, 2.4, BAY, AMBER)
-    add_bullets(s4, 1.05, 4.42, 11.2, 2.0, [
-        ("Zero hash overlap:", "Verified 0% SHA-256 duplication between training, validation, and future test partitions."),
-        ("Bit-exact extractor parity:", "Local Python thrember extractor matches Colab Ultra training vectors across all 2,568 dimensions."),
-        ("Honest stress test included:", f"Evaluated separately on {split_data['challenge_count']:,} evasive Challenge Set binaries."),
-    ], font_size=19)
+    # ------------------------------------------------------------------
+    # Slide 2: Blueprint 2 - Asymmetric 62/38 Split + Rounded Polarity Plate
+    # ------------------------------------------------------------------
+    s2 = new_slide(
+        prs,
+        "Indonesian SMEs face malware exposure without local guardrails",
+        "Small enterprises install third-party Windows tools directly without IT teams or private scanning.",
+        slide_num=2,
+        total_slides=total,
+    )
+    add_rounded_card(s2, 0.75, 1.72, 7.25, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    add_numbered_rows(
+        s2,
+        1.10,
+        2.02,
+        6.55,
+        1.52,
+        [
+            (
+                "Zero dedicated IT security staff",
+                "SMEs install Windows POS, accounting, and tax tools straight from third-party sites (OECD, 2021).",
+            ),
+            (
+                "Cloud scanners risk business privacy",
+                "Uploading proprietary installers to external services can expose sensitive company files.",
+            ),
+            (
+                "Opaque English security alerts",
+                "Raw antivirus detection ratios give non-technical owners no clear Bahasa Indonesia next step.",
+            ),
+        ],
+        body_size=14.5,
+    )
 
-    # Slide 5: Model Selection & Compact Artifact
-    s5 = new_slide(prs, "04 / Quantitative Results (150,000 Temporal Test Samples)", "LightGBM 500K Delivers 97.77% Accuracy in a 12.07 MB Artifact", 5)
-    add_card(s5, 0.75, 1.65, 11.83, 4.95, BAY, AMBER)
+    # Right 38%: Top Polarity Plate + Bottom Recessed Well
+    add_rounded_card(s2, 8.28, 1.72, 4.30, 2.52, fill=PLATE_SOLID, border=None, radius_in=0.17, shadow=True)
+    tf_p2 = add_textbox(s2, 8.60, 2.00, 3.66, 2.00)
+    p2_0 = tf_p2.paragraphs[0]
+    p2_0.space_after = Pt(6)
+    set_run(p2_0.add_run(), "SDG 9.v", font=FONT_DISPLAY, size=36, bold=True, color=PLATE_INK)
+    p2_1 = tf_p2.add_paragraph()
+    p2_1.line_spacing = 1.25
+    set_run(
+        p2_1.add_run(),
+        "Resilient technology adoption for SMEs amid 330.5M cyber anomalies logged in 2024 (BSSN, 2025).",
+        font=FONT_SANS,
+        size=14.5,
+        color=PLATE_MUTED,
+    )
+
+    add_rounded_card(s2, 8.28, 4.46, 4.30, 2.18, fill=BG_WELL, border=BORDER_TRAY, radius_in=0.13, shadow=False)
+    tf_w2 = add_textbox(s2, 8.60, 4.72, 3.66, 1.72)
+    pw2_0 = tf_w2.paragraphs[0]
+    pw2_0.space_after = Pt(6)
+    set_run(pw2_0.add_run(), "100% offline", font=FONT_DISPLAY, size=30, bold=True, color=ACCENT)
+    pw2_1 = tf_w2.add_paragraph()
+    pw2_1.line_spacing = 1.25
+    set_run(
+        pw2_1.add_run(),
+        "Zero network calls, zero file execution, and local TreeSHAP guidance in plain Bahasa Indonesia.",
+        font=FONT_SANS,
+        size=14.5,
+        color=FG_1,
+    )
+
+    # ------------------------------------------------------------------
+    # Slide 3: Blueprint 4 - Stage Flow Plate inside Concentric Tray
+    # ------------------------------------------------------------------
+    s3 = new_slide(
+        prs,
+        "Turning Windows PE binaries into Indonesian guidance",
+        "Three isolated stages move from raw .exe or .dll validation to plain-language recommendations.",
+        slide_num=3,
+        total_slides=total,
+    )
+    add_rounded_card(s3, 0.75, 1.72, 11.83, 3.85, fill=BG_1, border=BORDER_TRAY, radius_in=0.25, shadow=False)
+
+    stage_cards = [
+        (
+            "1",
+            "Validate and isolate",
+            "Verify .exe or .dll extensions, MZ/PE headers, and 50 MB size cap inside a 25-second subprocess worker so malformed files cannot crash the host UI.",
+        ),
+        (
+            "2",
+            "Extract 2,568 static features",
+            "Compute exact EMBER2024 thrember v3 static vectors across 12 semantic PE feature groups without ever executing the uploaded binary.",
+        ),
+        (
+            "3",
+            "Score and explain locally",
+            "LightGBM scores calibrated risk (Low, Medium, High), while TreeSHAP and factual PE evidence map deterministically to Indonesian actions.",
+        ),
+    ]
+    for i, (num, head, desc) in enumerate(stage_cards):
+        cx = 0.97 + i * 3.84
+        add_rounded_card(s3, cx, 1.94, 3.68, 3.41, fill=BG_ELEVATED, radius_in=0.17)
+        tf_c = add_textbox(s3, cx + 0.28, 2.20, 3.12, 2.95)
+        pc0 = tf_c.paragraphs[0]
+        pc0.space_after = Pt(10)
+        set_run(pc0.add_run(), f"Step {num}", font=FONT_SANS, size=13, bold=True, color=ACCENT)
+        pc1 = tf_c.add_paragraph()
+        pc1.space_after = Pt(10)
+        set_run(pc1.add_run(), head, font=FONT_DISPLAY, size=21, bold=True, color=FG_0)
+        pc2 = tf_c.add_paragraph()
+        pc2.line_spacing = 1.28
+        set_run(pc2.add_run(), desc, font=FONT_SANS, size=14.5, color=FG_1)
+
+    add_rounded_card(s3, 0.75, 5.76, 11.83, 0.88, fill=BG_WELL, border=BORDER_TRAY, radius_in=0.13, shadow=False)
+    guarantees = [
+        ("Subprocess timeout", "25 seconds max"),
+        ("Upload ceiling", "50 MB per PE file"),
+        ("External LLM APIs", "Zero (deterministic)"),
+    ]
+    for i, (g_k, g_v) in enumerate(guarantees):
+        gx = 1.05 + i * 3.92
+        tf_g = add_textbox(s3, gx, 5.93, 3.55, 0.56)
+        pg0 = tf_g.paragraphs[0]
+        set_run(pg0.add_run(), f"{g_k}: ", font=FONT_SANS, size=13.5, color=FG_2)
+        set_run(pg0.add_run(), g_v, font=FONT_SANS, size=14, bold=True, color=FG_0)
+
+    # ------------------------------------------------------------------
+    # Slide 4: Blueprint 4 Variant - Chronological Split Band + Proof Card
+    # ------------------------------------------------------------------
+    s4 = new_slide(
+        prs,
+        "Chronological EMBER2024 split prevents temporal data leakage",
+        "All training, validation, and testing partitions follow strict first-seen week order.",
+        slide_num=4,
+        total_slides=total,
+    )
+    add_rounded_card(s4, 0.75, 1.72, 11.83, 2.65, fill=BG_1, border=BORDER_TRAY, radius_in=0.25, shadow=False)
+
+    splits = [
+        (f"{split_data['train_count']:,}", "Training set", "Weeks 1 to 44 (45.45% malware)", False),
+        (f"{split_data['val_count']:,}", "Validation and calibration", "Weeks 45 to 52 (45.37% malware)", False),
+        (f"{split_data['test_count']:,}", "Untouched future test", "Weeks 53 to 64 (42.64% malware)", True),
+    ]
+    for i, (val, title_s, sub_s, is_plate) in enumerate(splits):
+        sx = 0.97 + i * 3.84
+        add_rounded_card(
+            s4,
+            sx,
+            1.94,
+            3.68,
+            2.21,
+            fill=PLATE_SOLID if is_plate else BG_ELEVATED,
+            border=None if is_plate else BORDER_WHISPER,
+            radius_in=0.17,
+        )
+        tf_sp = add_textbox(s4, sx + 0.28, 2.22, 3.12, 1.70)
+        ps0 = tf_sp.paragraphs[0]
+        ps0.space_after = Pt(6)
+        set_run(ps0.add_run(), val, font=FONT_DISPLAY, size=34, bold=True, color=PLATE_INK if is_plate else ACCENT)
+        ps1 = tf_sp.add_paragraph()
+        ps1.space_after = Pt(4)
+        set_run(ps1.add_run(), title_s, font=FONT_SANS, size=16, bold=True, color=PLATE_INK if is_plate else FG_0)
+        ps2 = tf_sp.add_paragraph()
+        set_run(ps2.add_run(), sub_s, font=FONT_SANS, size=13.5, color=PLATE_MUTED if is_plate else FG_2)
+
+    add_rounded_card(s4, 0.75, 4.58, 11.83, 2.06, fill=BG_ELEVATED, radius_in=0.17)
+    proofs = [
+        ("Zero SHA-256 overlap", "Verified 0% hash duplication across train, validation, and future test partitions."),
+        ("Bit-exact extractor parity", "Local Python thrember v3 extractor matches Colab Ultra training vectors across all 2,568 dimensions."),
+        ("Evasive stress test", f"Evaluated separately on {split_data['challenge_count']:,} packed and obfuscated Challenge Set binaries."),
+    ]
+    for i, (p_head, p_desc) in enumerate(proofs):
+        px = 1.05 + i * 3.88
+        tf_pr = add_textbox(s4, px, 4.86, 3.55, 1.55)
+        pp0 = tf_pr.paragraphs[0]
+        pp0.space_after = Pt(8)
+        set_run(pp0.add_run(), p_head, font=FONT_SANS, size=16, bold=True, color=FG_0)
+        pp1 = tf_pr.add_paragraph()
+        pp1.line_spacing = 1.25
+        set_run(pp1.add_run(), p_desc, font=FONT_SANS, size=14, color=FG_1)
+
+    # ------------------------------------------------------------------
+    # Slide 5: Blueprint 3 - Clean Comparison Table
+    # ------------------------------------------------------------------
+    s5 = new_slide(
+        prs,
+        "LightGBM 500K reaches 97.77% accuracy in a 12.07 MB artifact",
+        "Evaluated once on 150,000 untouched EMBER2024 temporal test samples (Weeks 53 to 64).",
+        slide_num=5,
+        total_slides=total,
+    )
+    add_rounded_card(s5, 0.75, 1.72, 11.83, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+
     rows_s5 = [
         ["Model", "Accuracy", "Precision", "Recall", "ROC-AUC", "FPR", "Size"],
         ["Rule Heuristic (Baseline)", "58.68%", "50.83%", "94.88%", "0.7857", "68.24%", "0.01 MB"],
         ["Logistic Regression", "84.14%", "96.78%", "64.98%", "0.9585", "1.61%", "0.07 MB"],
         ["Random Forest (50K)", "95.82%", "96.63%", "93.46%", "0.9931", "2.42%", "22.58 MB"],
         ["LightGBM Stage A (50K)", "96.26%", "96.83%", "94.31%", "0.9947", "2.29%", "3.24 MB"],
-        ["LightGBM AppSentry (500K)", f"{lgb['accuracy']*100:.2f}%", f"{lgb['precision_malicious']*100:.2f}%", f"{lgb['recall_malicious']*100:.2f}%", f"{lgb['roc_auc']:.4f}", f"{lgb['fpr']*100:.2f}%", f"{lgb['model_size_mb']:.2f} MB"],
+        [
+            "LightGBM AppSentry (500K)",
+            f"{lgb['accuracy'] * 100:.2f}%",
+            f"{lgb['precision_malicious'] * 100:.2f}%",
+            f"{lgb['recall_malicious'] * 100:.2f}%",
+            f"{lgb['roc_auc']:.4f}",
+            f"{lgb['fpr'] * 100:.2f}%",
+            f"{lgb['model_size_mb']:.2f} MB",
+        ],
     ]
-    tbl = s5.shapes.add_table(len(rows_s5), 7, Inches(0.98), Inches(1.9), Inches(11.35), Inches(4.45)).table
-    col_w = [3.35, 1.3, 1.35, 1.3, 1.35, 1.3, 1.4]
+    tbl_shape = s5.shapes.add_table(len(rows_s5), 7, Inches(1.05), Inches(1.98), Inches(11.23), Inches(4.40))
+    tbl = tbl_shape.table
+    col_w = [3.55, 1.28, 1.28, 1.24, 1.32, 1.22, 1.34]
     for j, w in enumerate(col_w):
         tbl.columns[j].width = Inches(w)
+
     for r_idx, row_vals in enumerate(rows_s5):
+        is_hdr = r_idx == 0
+        is_best = r_idx == len(rows_s5) - 1
         for c_idx, val in enumerate(row_vals):
             cell = tbl.cell(r_idx, c_idx)
             cell.fill.solid()
-            cell.fill.fore_color.rgb = WELL if (r_idx == 0 or r_idx == len(rows_s5) - 1) else BAY
+            cell.fill.fore_color.rgb = ACCENT_SOFT if is_best else BG_ELEVATED
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            cell.margin_left = Inches(0.10)
+            cell.margin_right = Inches(0.10)
+            cell.margin_top = Inches(0.06)
+            cell.margin_bottom = Inches(0.06)
+
+            if is_hdr:
+                set_cell_borders_horizontal(cell, None, "C9D7D5", sz_emu=12700)
+            elif is_best:
+                set_cell_borders_horizontal(cell, "B6CED6", "185D78", sz_emu=12700)
+            else:
+                set_cell_borders_horizontal(cell, None, "D5E1DF", sz_emu=9525)
+
             p = cell.text_frame.paragraphs[0]
             p.alignment = PP_ALIGN.LEFT if c_idx == 0 else PP_ALIGN.RIGHT
-            run = p.add_run()
-            run.text = val
-            run.font.name = "Calibri"
-            run.font.size = Pt(18)
-            run.font.bold = (r_idx == 0 or r_idx == len(rows_s5) - 1)
-            run.font.color.rgb = AMBER if r_idx == len(rows_s5) - 1 else (TEAL if r_idx == 0 else INK)
+            color = ACCENT if (is_best and c_idx > 0) else (FG_0 if is_best else (FG_2 if is_hdr else FG_1))
+            set_run(
+                p.add_run(),
+                val,
+                font=FONT_SANS,
+                size=14 if is_hdr else 15.5,
+                bold=(is_hdr or is_best),
+                color=color,
+            )
 
-    # Slide 6: ROC & Confusion Matrix Plots
-    s6 = new_slide(prs, "05 / Discrimination & Error Profile", "Strong Separation with Low False Positive Rate (1.13%)", 6)
-    add_card(s6, 0.75, 1.65, 5.75, 5.05, WHITE, TEAL)
-    s6.shapes.add_picture(str(PLOTS_DIR / "roc_curves.png"), Inches(0.92), Inches(1.82), width=Inches(5.4))
-    add_card(s6, 6.83, 1.65, 5.75, 5.05, WHITE, AMBER)
-    s6.shapes.add_picture(str(PLOTS_DIR / "confusion_matrix_lgb.png"), Inches(7.18), Inches(1.82), width=Inches(5.05))
+    # ------------------------------------------------------------------
+    # Slide 6: Blueprint 5 Variant - ROC Curve + Native High-Contrast Confusion Matrix
+    # ------------------------------------------------------------------
+    s6 = new_slide(
+        prs,
+        "Strong class separation with a 1.13% false positive rate",
+        "ROC discrimination (0.9976 AUC) paired with exact 150,000-sample confusion counts.",
+        slide_num=6,
+        total_slides=total,
+    )
+    add_rounded_card(s6, 0.75, 1.72, 6.45, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    s6.shapes.add_picture(
+        tint_plot_background(PLOTS_DIR / "roc_curves.png"),
+        Inches(0.95),
+        Inches(1.88),
+        width=Inches(6.05),
+    )
 
-    # Slide 7: Explainability & Ablation
-    s7 = new_slide(prs, "06 / Explainability & Feature Ablation", "Section Structure & Windows API Imports Drive Decisions", 7)
-    add_card(s7, 0.75, 1.65, 6.35, 5.0, WHITE, AMBER)
-    s7.shapes.add_picture(str(PLOTS_DIR / "shap_group_importance.png"), Inches(0.92), Inches(2.05), width=Inches(6.0))
-    add_card(s7, 7.35, 1.65, 5.23, 5.0, BAY, TEAL)
-    add_bullets(s7, 7.6, 1.95, 4.75, 4.4, [
-        ("Section ablation (-2.05%):", "Masking section entropy drops accuracy from 97.77% to 95.72%."),
-        ("Imports ablation (-1.53%):", "Masking Windows API imports drops accuracy to 96.24%."),
-        ("Authenticode (-0.53%):", "Missing or invalid publisher signatures shift risk sharply upward."),
-        ("Deterministic mapping:", "Top 3 TreeSHAP groups translate directly into Bahasa Indonesia guidance."),
-    ], font_size=18)
+    add_rounded_card(s6, 7.45, 1.72, 5.13, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    tf_cm_h = add_textbox(s6, 7.75, 1.96, 4.55, 0.40)
+    set_run(tf_cm_h.paragraphs[0].add_run(), "LightGBM 500K confusion matrix", font=FONT_SANS, size=16.5, bold=True, color=FG_0)
 
-    # Slide 8: Honest Limits & Challenge Set
-    s8 = new_slide(prs, "07 / Honest Boundaries & Risk Mitigation", "44.21% Recall on Evasive Challenge Set Highlights Static Limits", 8)
-    add_kpi_tile(s8, 0.75, 1.65, 4.2, 2.35, f"{eval_data['challenge_set']['accuracy']*100:.2f}%", f"Challenge Set ({eval_data['challenge_set']['samples']:,} evasive binaries)", TERRA)
-    add_kpi_tile(s8, 0.75, 4.25, 4.2, 2.35, "0.45 / 0.50", "Calibrated Medium Risk Band for manual verification", AMBER)
-    add_card(s8, 5.25, 1.65, 7.33, 4.95, BAY, TEAL)
-    add_bullets(s8, 5.55, 1.95, 6.75, 4.4, [
-        ("Why Challenge Set drops:", "Aggressive packing and encryption hide static payloads until runtime execution."),
-        ("Transparent user warning:", "High section entropy triggers an explicit Indonesian caution instead of false certainty."),
-        ("Safe engineering guardrails:", "25s isolated subprocess timeout and 50 MB limit protect local hosts."),
-        ("Never a replacement:", "AppSentry complements, not replaces, Windows Defender real-time protection."),
-    ], font_size=19)
+    tf_pred = add_textbox(s6, 8.65, 2.40, 3.55, 0.30)
+    p_pr = tf_pred.paragraphs[0]
+    p_pr.alignment = PP_ALIGN.CENTER
+    set_run(p_pr.add_run(), "Predicted class", font=FONT_SANS, size=12.5, bold=True, color=FG_2)
 
-    # Slide 9: Dashboard & Safe Demo Mode
-    s9 = new_slide(prs, "08 / Working Prototype (Stage 05 Verified)", "Offline Bahasa Indonesia Dashboard, HTML/PDF Reports & SQLite History", 9)
-    add_card(s9, 0.75, 1.65, 5.75, 4.95, BAY, AMBER)
-    add_bullets(s9, 1.05, 1.95, 5.2, 4.4, [
-        ("Direct PE upload:", "Drop any .exe or .dll locally for sub-second LightGBM + TreeSHAP scoring."),
-        ("Safe Demo Mode:", "Three real EMBER2024 test-set feature vectors (Low / Medium / High) run without malware binaries."),
-        ("One-click reports:", "Export Bahasa Indonesia HTML/PDF audit sheets and track scans in local SQLite."),
-    ], font_size=19)
-    add_kpi_tile(s9, 6.85, 1.65, 5.73, 2.3, "17 / 17 Passed", "Automated pytest suite covering validator, extractor, model, TreeSHAP & reports", TEAL)
-    add_kpi_tile(s9, 6.85, 4.30, 5.73, 2.3, "43 / 43 Links OK", "Verified workspace integrity & offline operation with zero external API keys", AMBER)
+    for idx, lbl in enumerate(("Benign", "Malicious")):
+        tf_c_lbl = add_textbox(s6, 8.65 + idx * 1.82, 2.70, 1.72, 0.30)
+        p_cl = tf_c_lbl.paragraphs[0]
+        p_cl.alignment = PP_ALIGN.CENTER
+        set_run(p_cl.add_run(), lbl, font=FONT_SANS, size=13, color=FG_1)
 
-    # Slide 10: Field Validation Slots (Honest Reporting)
-    s10 = new_slide(prs, "09 / Ongoing Human & Benign-App Validation (Stage 06)", "Ready-to-Run Toolkits Awaiting Real Field Collection (Zero Fabricated Data)", 10)
-    add_card(s10, 0.75, 1.65, 5.75, 4.95, BAY, TERRA)
-    add_bullets(s10, 1.05, 1.95, 5.2, 4.4, [
-        ("Benign PE evaluation:", "[MENUNGGU DATA NYATA] 20 to 30 Indonesian SME Windows utilities."),
-        ("Automated script ready:", "_tools/run_benign_pe_test.py logs local FPR and millisecond latency."),
-    ], font_size=19)
-    add_card(s10, 6.83, 1.65, 5.75, 4.95, BAY, AMBER)
-    add_bullets(s10, 7.13, 1.95, 5.2, 4.4, [
-        ("Non-technical user study:", "[MENUNGGU DATA NYATA] 10 to 15 respondents comparing raw metrics vs. AppSentry."),
-        ("Paired samples exported:", "docs/study_samples/ + _tools/analyze_user_study.py ready for scoring."),
-    ], font_size=19)
+    for idx, lbl in enumerate(("Actual\nBenign", "Actual\nMalicious")):
+        tf_r_lbl = add_textbox(s6, 7.68, 3.25 + idx * 1.38, 0.90, 0.90, anchor=MSO_ANCHOR.MIDDLE)
+        p_rl = tf_r_lbl.paragraphs[0]
+        p_rl.alignment = PP_ALIGN.RIGHT
+        set_run(p_rl.add_run(), lbl, font=FONT_SANS, size=12.5, color=FG_1)
 
-    # Slide 11: Conclusion & Team Contributions
-    s11 = new_slide(prs, "10 / Summary & Next Steps", "Key Takeaways & Balanced Group 2 Ownership", 11)
-    add_card(s11, 0.75, 1.65, 11.83, 2.35, WELL, AMBER)
-    add_bullets(s11, 1.05, 1.85, 11.2, 2.0, [
-        ("Measurable AI impact:", "97.77% temporal accuracy and 0.9976 ROC-AUC in 12.07 MB offline package."),
-        ("Human-centered explainability:", "Deterministic Indonesian TreeSHAP reports empower SMEs to act safely."),
-    ], font_size=19)
-    add_card(s11, 0.75, 4.25, 3.75, 2.35, BAY, TERRA)
-    add_card(s11, 4.79, 4.25, 3.75, 2.35, BAY, TEAL)
-    add_card(s11, 8.83, 4.25, 3.75, 2.35, BAY, AMBER)
-    team = [
-        ("Timothy S. D. (33.4%)", "Architecture, PE isolation, LightGBM + TreeSHAP, pytest"),
-        ("Nathan J. A. K. (33.3%)", "EMBER2024 audit, Colab Ultra training & evaluation"),
-        ("Cornelius N. B. (33.3%)", "Streamlit UI, Indonesian reports, study & deck"),
+    cm_cells = [
+        (0, 0, f"{lgb_cm['tn']:,}", "True Negative", PLATE_SOLID, PLATE_INK, PLATE_MUTED),
+        (0, 1, f"{lgb_cm['fp']:,}", "False Positive", BG_WELL, FG_0, FG_2),
+        (1, 0, f"{lgb_cm['fn']:,}", "False Negative", BG_WELL, FG_0, FG_2),
+        (1, 1, f"{lgb_cm['tp']:,}", "True Positive", ACCENT, ACCENT_INK, ACCENT_SOFT),
     ]
-    for i, (name, role) in enumerate(team):
-        tb = s11.shapes.add_textbox(Inches(1.0 + i * 4.04), Inches(4.5), Inches(3.3), Inches(1.9))
-        tf = tb.text_frame
-        tf.word_wrap = True
-        p_n = tf.paragraphs[0]
-        p_n.space_after = Pt(8)
-        rn = p_n.add_run()
-        rn.text = name
-        rn.font.name = "Calibri"
-        rn.font.size = Pt(20)
-        rn.font.bold = True
-        rn.font.color.rgb = INK
-        p_r = tf.add_paragraph()
-        rr = p_r.add_run()
-        rr.text = role
-        rr.font.name = "Calibri"
-        rr.font.size = Pt(18)
-        rr.font.color.rgb = MUTED
+    for r_i, c_i, val_s, cap_s, bg_c, val_c, cap_c in cm_cells:
+        bx = 8.65 + c_i * 1.82
+        by = 3.06 + r_i * 1.38
+        add_rounded_card(s6, bx, by, 1.72, 1.26, fill=bg_c, border=None, radius_in=0.13, shadow=False)
+        tf_cell = add_textbox(s6, bx + 0.10, by + 0.18, 1.52, 0.92, anchor=MSO_ANCHOR.MIDDLE)
+        p_v = tf_cell.paragraphs[0]
+        p_v.alignment = PP_ALIGN.CENTER
+        p_v.space_after = Pt(2)
+        set_run(p_v.add_run(), val_s, font=FONT_DISPLAY, size=24, bold=True, color=val_c)
+        p_c = tf_cell.add_paragraph()
+        p_c.alignment = PP_ALIGN.CENTER
+        set_run(p_c.add_run(), cap_s, font=FONT_SANS, size=11.5, color=cap_c)
+
+    tf_cm_f = add_textbox(s6, 7.75, 5.92, 4.55, 0.50)
+    p_cf = tf_cm_f.paragraphs[0]
+    p_cf.line_spacing = 1.2
+    set_run(
+        p_cf.add_run(),
+        f"PR-AUC {lgb['pr_auc']:.4f}, FNR {lgb['fnr'] * 100:.2f}%, FPR {lgb['fpr'] * 100:.2f}% across 150,000 samples.",
+        font=FONT_SANS,
+        size=13,
+        color=FG_2,
+    )
+
+    # ------------------------------------------------------------------
+    # Slide 7: Blueprint 5 - 60/38 Evidence Chart + Takeaway Stack
+    # ------------------------------------------------------------------
+    s7 = new_slide(
+        prs,
+        "PE section structure and Windows API imports drive predictions",
+        "Zero-masking ablation confirms which static signals carry final classification accuracy.",
+        slide_num=7,
+        total_slides=total,
+    )
+    add_rounded_card(s7, 0.75, 1.72, 7.10, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    s7.shapes.add_picture(
+        tint_plot_background(PLOTS_DIR / "shap_group_importance.png"),
+        Inches(0.95),
+        Inches(2.00),
+        width=Inches(6.70),
+    )
+
+    add_rounded_card(s7, 8.10, 1.72, 4.48, 1.58, fill=PLATE_SOLID, border=None, radius_in=0.17)
+    tf_p7 = add_textbox(s7, 8.38, 1.94, 3.92, 1.20)
+    p7_0 = tf_p7.paragraphs[0]
+    p7_0.space_after = Pt(5)
+    set_run(p7_0.add_run(), "Deterministic Bahasa Indonesia", font=FONT_DISPLAY, size=19.5, bold=True, color=PLATE_INK)
+    p7_1 = tf_p7.add_paragraph()
+    p7_1.line_spacing = 1.22
+    set_run(
+        p7_1.add_run(),
+        "Top 3 TreeSHAP groups combine with factual PE parser evidence to explain risk in plain language.",
+        font=FONT_SANS,
+        size=13.5,
+        color=PLATE_MUTED,
+    )
+
+    add_rounded_card(s7, 8.10, 3.50, 4.48, 3.14, fill=BG_ELEVATED, radius_in=0.17)
+    tf_ab_h = add_textbox(s7, 8.38, 3.70, 3.92, 0.34)
+    set_run(tf_ab_h.paragraphs[0].add_run(), "Accuracy drop when group is masked", font=FONT_SANS, size=14, bold=True, color=FG_0)
+
+    base_acc = lgb["accuracy"]
+    ab_rows = [
+        ("Section structure", ablation_map["section"]["accuracy"]),
+        ("Windows API imports", ablation_map["imports"]["accuracy"]),
+        ("Authenticode signature", ablation_map["authenticode"]["accuracy"]),
+        ("PE parser warnings", ablation_map["pefilewarnings"]["accuracy"]),
+    ]
+    for idx, (label_ab, acc_ab) in enumerate(ab_rows):
+        ay = 4.14 + idx * 0.60
+        drop_pct = (acc_ab - base_acc) * 100
+        tf_al = add_textbox(s7, 8.38, ay, 2.75, 0.42)
+        set_run(tf_al.paragraphs[0].add_run(), label_ab, font=FONT_SANS, size=14, color=FG_1)
+
+        tf_ar = add_textbox(s7, 11.15, ay, 1.15, 0.42)
+        p_ar = tf_ar.paragraphs[0]
+        p_ar.alignment = PP_ALIGN.RIGHT
+        set_run(p_ar.add_run(), f"{drop_pct:.2f}%", font=FONT_SANS, size=14.5, bold=True, color=ACCENT)
+
+        if idx < len(ab_rows) - 1:
+            add_hairline(s7, 8.38, ay + 0.48, 3.92, BORDER_DIVIDER, 0.6)
+
+    # ------------------------------------------------------------------
+    # Slide 8: Blueprint 2 Reversed - Left Polarity Plate + Right Guardrails
+    # ------------------------------------------------------------------
+    s8 = new_slide(
+        prs,
+        "44.21% recall on evasive files defines static analysis limits",
+        "AppSentry reports boundaries honestly and pairs calibrated warnings with host isolation.",
+        slide_num=8,
+        total_slides=total,
+    )
+    add_rounded_card(s8, 0.75, 1.72, 4.30, 4.92, fill=PLATE_SOLID, border=None, radius_in=0.17)
+    tf_p8_top = add_textbox(s8, 1.08, 2.02, 3.64, 1.95)
+    p8_0 = tf_p8_top.paragraphs[0]
+    p8_0.space_after = Pt(6)
+    set_run(p8_0.add_run(), f"{eval_data['challenge_set']['accuracy'] * 100:.2f}%", font=FONT_DISPLAY, size=42, bold=True, color=PLATE_INK)
+    p8_1 = tf_p8_top.add_paragraph()
+    p8_1.line_spacing = 1.25
+    set_run(
+        p8_1.add_run(),
+        f"Recall on {eval_data['challenge_set']['samples']:,} evasive Challenge Set binaries that use aggressive packing.",
+        font=FONT_SANS,
+        size=14.5,
+        color=PLATE_MUTED,
+    )
+
+    add_hairline(s8, 1.08, 4.22, 3.64, PLATE_DIVIDER, 0.8)
+
+    tf_p8_bot = add_textbox(s8, 1.08, 4.46, 3.64, 1.85)
+    p8_2 = tf_p8_bot.paragraphs[0]
+    p8_2.space_after = Pt(6)
+    set_run(
+        p8_2.add_run(),
+        f"{meta_data['thresholds']['low_max']:.2f} to {meta_data['thresholds']['high_min']:.2f}",
+        font=FONT_DISPLAY,
+        size=32,
+        bold=True,
+        color=PLATE_INK,
+    )
+    p8_3 = tf_p8_bot.add_paragraph()
+    p8_3.line_spacing = 1.25
+    set_run(
+        p8_3.add_run(),
+        "Calibrated Medium Risk band flags uncertain binaries for manual publisher verification.",
+        font=FONT_SANS,
+        size=14.5,
+        color=PLATE_MUTED,
+    )
+
+    add_rounded_card(s8, 5.33, 1.72, 7.25, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    add_numbered_rows(
+        s8,
+        5.68,
+        1.96,
+        6.55,
+        1.14,
+        [
+            (
+                "Why Challenge Set recall drops",
+                "Aggressive packing and runtime encryption conceal payloads until execution.",
+            ),
+            (
+                "High-entropy Indonesian caution",
+                "Elevated section entropy triggers a clear verification warning instead of false certainty.",
+            ),
+            (
+                "Isolated host guardrails",
+                "25-second subprocess timeout and 50 MB upload cap protect local SME machines.",
+            ),
+            (
+                "Complements Windows Defender",
+                "Designed for pre-install screening alongside real-time OS antivirus protection.",
+            ),
+        ],
+        body_size=14.0,
+    )
+
+    # ------------------------------------------------------------------
+    # Slide 9: Concentric Bento Tray + Verification Proof Row
+    # ------------------------------------------------------------------
+    s9 = new_slide(
+        prs,
+        "Verified offline Streamlit prototype with Safe Demo Mode",
+        "Stage 05 deliverable tested end-to-end across PE validation, TreeSHAP, and export.",
+        slide_num=9,
+        total_slides=total,
+    )
+    add_rounded_card(s9, 0.75, 1.72, 11.83, 2.75, fill=BG_1, border=BORDER_TRAY, radius_in=0.25, shadow=False)
+
+    proto_cards = [
+        ("Direct local PE scan", "Upload .exe or .dll files for sub-second LightGBM scoring and TreeSHAP evidence."),
+        ("Safe Demo Mode", "Three real EMBER2024 test vectors (Low, Medium, High) run safely with zero malware binaries."),
+        ("HTML/PDF and SQLite", "Export Indonesian audit reports in one click and store scan history locally on consent."),
+    ]
+    for i, (head, desc) in enumerate(proto_cards):
+        px = 0.97 + i * 3.84
+        add_rounded_card(s9, px, 1.94, 3.68, 2.31, fill=BG_ELEVATED, radius_in=0.17)
+        tf_pc = add_textbox(s9, px + 0.28, 2.22, 3.12, 1.80)
+        ppc0 = tf_pc.paragraphs[0]
+        ppc0.space_after = Pt(8)
+        set_run(ppc0.add_run(), head, font=FONT_DISPLAY, size=20, bold=True, color=FG_0)
+        ppc1 = tf_pc.add_paragraph()
+        ppc1.line_spacing = 1.25
+        set_run(ppc1.add_run(), desc, font=FONT_SANS, size=14.5, color=FG_1)
+
+    add_rounded_card(s9, 0.75, 4.70, 5.75, 1.94, fill=PLATE_SOLID, border=None, radius_in=0.17)
+    tf_v1 = add_textbox(s9, 1.10, 4.98, 5.05, 1.40)
+    pv1_0 = tf_v1.paragraphs[0]
+    pv1_0.space_after = Pt(6)
+    set_run(pv1_0.add_run(), "17 of 17 tests passing", font=FONT_DISPLAY, size=30, bold=True, color=PLATE_INK)
+    pv1_1 = tf_v1.add_paragraph()
+    pv1_1.line_spacing = 1.25
+    set_run(
+        pv1_1.add_run(),
+        "Automated pytest suite covering PE validator, subprocess isolation, LightGBM inference, TreeSHAP, and report export.",
+        font=FONT_SANS,
+        size=14,
+        color=PLATE_MUTED,
+    )
+
+    add_rounded_card(s9, 6.83, 4.70, 5.75, 1.94, fill=BG_ELEVATED, radius_in=0.17)
+    tf_v2 = add_textbox(s9, 7.18, 4.98, 5.05, 1.40)
+    pv2_0 = tf_v2.paragraphs[0]
+    pv2_0.space_after = Pt(6)
+    set_run(pv2_0.add_run(), "43 of 43 links verified", font=FONT_DISPLAY, size=30, bold=True, color=ACCENT)
+    pv2_1 = tf_v2.add_paragraph()
+    pv2_1.line_spacing = 1.25
+    set_run(
+        pv2_1.add_run(),
+        "Workspace integrity verified by _tools/links.py with zero external LLM APIs or cloud dependencies.",
+        font=FONT_SANS,
+        size=14,
+        color=FG_1,
+    )
+
+    # ------------------------------------------------------------------
+    # Slide 10: Balanced 2-Column Field Validation Cards
+    # ------------------------------------------------------------------
+    s10 = new_slide(
+        prs,
+        "Field validation toolkits ready for real data collection",
+        "Zero fabricated numbers. Stage 06 field measurements remain open until live collection completes.",
+        slide_num=10,
+        total_slides=total,
+    )
+    field_cards = [
+        (
+            "Benign Indonesian SME PE audit",
+            "Awaiting real data",
+            [
+                ("Target sample", "20 to 30 clean Windows utilities"),
+                ("Runner script", "_tools/run_benign_pe_test.py", "zxx"),
+                ("Measures", "Local false positive rate and latency"),
+            ],
+        ),
+        (
+            "Non-technical user comprehension study",
+            "Awaiting real data",
+            [
+                ("Target sample", "10 to 15 consented adult respondents"),
+                ("Study kit", "docs/study_samples/ + analyze_user_study.py", "zxx"),
+                ("Measures", "Understandability vs raw output"),
+            ],
+        ),
+    ]
+    for i, (f_title, f_pill, rows) in enumerate(field_cards):
+        fx = 0.75 + i * 6.08
+        add_rounded_card(s10, fx, 1.72, 5.75, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+        pill = add_rounded_card(s10, fx + 0.34, 2.02, 1.95, 0.38, fill=WARN_BG, border=None, radius_in=0.19, shadow=False)
+        tf_pl = pill.text_frame
+        tf_pl.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p_pl = tf_pl.paragraphs[0]
+        p_pl.alignment = PP_ALIGN.CENTER
+        set_run(p_pl.add_run(), f_pill, font=FONT_SANS, size=12, bold=True, color=WARN_FG)
+
+        tf_fh = add_textbox(s10, fx + 0.34, 2.54, 5.05, 0.72)
+        p_fh = tf_fh.paragraphs[0]
+        p_fh.line_spacing = 1.15
+        set_run(p_fh.add_run(), f_title, font=FONT_DISPLAY, size=22, bold=True, color=FG_0)
+
+        for r_idx, row_item in enumerate(rows):
+            ry = 3.50 + r_idx * 0.96
+            k_txt, v_txt = row_item[0], row_item[1]
+            v_lang = row_item[2] if len(row_item) > 2 else "en-US"
+            tf_rk = add_textbox(s10, fx + 0.34, ry, 5.05, 0.30)
+            set_run(tf_rk.paragraphs[0].add_run(), k_txt, font=FONT_SANS, size=12.5, color=FG_2)
+            tf_rv = add_textbox(s10, fx + 0.34, ry + 0.28, 5.05, 0.42)
+            set_run(tf_rv.paragraphs[0].add_run(), v_txt, font=FONT_SANS, size=14.0, bold=True, color=FG_0, lang=v_lang)
+            if r_idx < len(rows) - 1:
+                add_hairline(s10, fx + 0.34, ry + 0.80, 5.05, BORDER_DIVIDER, 0.6)
+
+    # ------------------------------------------------------------------
+    # Slide 11: Blueprint 6 - Closing Polarity Plate + Team Ownership Card
+    # ------------------------------------------------------------------
+    s11 = new_slide(
+        prs,
+        "Key outcomes and balanced Group 2 ownership",
+        "Delivered as a verified offline PKM-KC prototype ready for field validation.",
+        slide_num=11,
+        total_slides=total,
+    )
+    add_rounded_card(s11, 0.75, 1.72, 5.85, 4.92, fill=PLATE_SOLID, border=None, radius_in=0.17)
+    tf_c11 = add_textbox(s11, 1.12, 2.08, 5.10, 1.45)
+    p11_0 = tf_c11.paragraphs[0]
+    p11_0.line_spacing = 1.18
+    set_run(
+        p11_0.add_run(),
+        "High-accuracy malware screening without surrendering SME privacy.",
+        font=FONT_DISPLAY,
+        size=24,
+        bold=True,
+        color=PLATE_INK,
+    )
+    outcomes = [
+        "97.77% temporal test accuracy and 0.9976 ROC-AUC in 12.07 MB.",
+        "100% offline LightGBM and deterministic Bahasa Indonesia TreeSHAP.",
+        "Next: complete 20 to 30 benign PE scans and 10 to 15 user study responses.",
+    ]
+    for idx, line in enumerate(outcomes):
+        oy = 3.88 + idx * 0.88
+        add_hairline(s11, 1.12, oy - 0.14, 5.10, PLATE_DIVIDER, 0.6)
+        tf_o = add_textbox(s11, 1.12, oy, 5.10, 0.68)
+        po = tf_o.paragraphs[0]
+        po.line_spacing = 1.22
+        set_run(po.add_run(), line, font=FONT_SANS, size=14.5, color=PLATE_MUTED)
+
+    add_rounded_card(s11, 6.88, 1.72, 5.70, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    team = [
+        ("Timothy S. Darmawan (33.4%)", "System architecture, PE subprocess isolation, LightGBM + TreeSHAP, pytest"),
+        ("Nathan J. A. Kurniawan (33.3%)", "EMBER2024 temporal audit, Colab Ultra training and evaluation"),
+        ("Cornelius N. Bedu (33.3%)", "Streamlit UI, Bahasa Indonesia reports, user study and presentation"),
+    ]
+    add_numbered_rows(s11, 7.22, 2.04, 5.02, 1.50, team, body_size=14.5)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(OUT_PATH))
 
-    # Lint slides
-    all_txt = []
+    # Built-in lint
+    all_txt: list[str] = []
+    used_fonts: set[str] = set()
     for slide in prs.slides:
         for shp in slide.shapes:
             if shp.has_text_frame:
                 all_txt.append(shp.text_frame.text)
+                for p in shp.text_frame.paragraphs:
+                    for r in p.runs:
+                        if r.font.name:
+                            used_fonts.add(r.font.name)
+            if shp.has_table:
+                for row in shp.table.rows:
+                    for cell in row.cells:
+                        all_txt.append(cell.text)
+                        for p in cell.text_frame.paragraphs:
+                            for r in p.runs:
+                                if r.font.name:
+                                    used_fonts.add(r.font.name)
+
     joined = "\n".join(all_txt)
     assert "\u2014" not in joined and "\u2013" not in joined, "Banned dash found in pptx"
-    print(f"Built {OUT_PATH} | slides={len(prs.slides)} | lint=PASS")
+    assert "> " not in joined, "Banned chevron bullet found in pptx"
+    for banned in ("Calibri", "Carlito", "Arial", "Inter", "Space Grotesk"):
+        assert banned not in used_fonts, f"Banned font {banned} found in pptx"
+    print(f"Built {OUT_PATH} | slides={len(prs.slides)} | fonts={sorted(used_fonts)} | lint=PASS")
 
 
 if __name__ == "__main__":
