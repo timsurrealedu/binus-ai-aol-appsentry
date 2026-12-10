@@ -1,25 +1,35 @@
-"""AppSentry - Local Offline Windows PE Malware Risk Screener (Streamlit MVP)."""
+"""AppSentry - Local Offline Windows PE Malware Risk Screener (Streamlit MVP).
+
+Design Read:
+Reading this as: compact single-viewport offline Windows PE malware risk screener
+matching the early MVP wireframe structure (top nav bar, full-width centered Upload File
+card, 50/50 File Information + Risk Analysis Result, 50/50 Key Indicators + Explanation
+with PDF/Detailed Analysis actions) for Indonesian UMKM users in Operate mode, palette
+Morning Fjord, dials 4/3/6 (0 decorative ornaments).
+"""
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 from pathlib import Path
 from typing import Any
 
+import matplotlib.font_manager as fm
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 import streamlit as st
 
 from appsentry.config import (
     APP_NAME,
     APP_VERSION,
+    DEFAULT_RISK_THRESHOLDS,
     DISCLAIMER_ID,
     MODELS_DIR,
     SAMPLE_FIXTURES_DIR,
 )
-from appsentry.explainer import ExplanationReport, IndicatorRow, generate_indonesian_explanation
+from appsentry.explainer import ExplanationReport, generate_indonesian_explanation
 from appsentry.extractor import extract_features_isolated
 from appsentry.feature_groups import GROUP_META_BY_KEY
 from appsentry.history_db import clear_history, list_scans, save_scan
@@ -28,123 +38,206 @@ from appsentry.report_gen import render_html_report, render_pdf_report
 from appsentry.validator import validate_pe_bytes
 from styles import inject_styles
 
+SOLACE_HORIZON_SVG = (
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" '
+    'stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M7.5 13.5a4.5 4.5 0 0 1 9 0Z" fill="currentColor" '
+    'fill-opacity="0.18" stroke="none"/>'
+    '<circle cx="12" cy="12" r="8.5"/>'
+    '<path d="M5.5 13.5h13"/>'
+    '<path d="M8.2 13.5a3.8 3.8 0 0 1 7.6 0"/>'
+    "</svg>"
+)
 
-def _tier_css_class(risk_tier: str) -> str:
+
+def _tier_meta(risk_tier: str) -> tuple[str, str, str]:
+    """Return (display_label, dot_class, fill_class) for a risk tier."""
     if risk_tier == "RISIKO TINGGI":
-        return "appsentry-tier-high"
+        return ("Risiko Tinggi", "dot-err", "fill-err")
     if risk_tier == "RISIKO SEDANG":
-        return "appsentry-tier-med"
-    return "appsentry-tier-low"
+        return ("Risiko Sedang", "dot-warn", "fill-warn")
+    return ("Risiko Rendah", "dot-ok", "fill-ok")
+
+
+def _load_thresholds() -> dict[str, float]:
+    """Load calibrated probability thresholds from model metadata if present."""
+    meta_path = MODELS_DIR / "model_metadata.json"
+    if meta_path.is_file():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            thr = meta.get("thresholds")
+            if isinstance(thr, dict) and "low_max" in thr and "high_min" in thr:
+                return {
+                    "low_max": float(thr["low_max"]),
+                    "high_min": float(thr["high_min"]),
+                }
+        except (OSError, ValueError, TypeError):
+            pass
+    return dict(DEFAULT_RISK_THRESHOLDS)
+
+
+def _format_size(size_bytes: int) -> str:
+    """Format byte size cleanly for Indonesian UMKM users."""
+    if size_bytes <= 0:
+        return "0 KB"
+    if size_bytes < 1024 * 1024:
+        return f"{size_bytes / 1024:.1f} KB"
+    return f"{size_bytes / (1024 * 1024):.2f} MB"
 
 
 def _load_demo_fixtures() -> dict[str, Path]:
     mapping = {
-        "Risiko Rendah (Contoh Aman)": SAMPLE_FIXTURES_DIR / "demo_low_risk.json",
-        "Risiko Sedang (Contoh Aman)": SAMPLE_FIXTURES_DIR / "demo_medium_risk.json",
         "Risiko Tinggi (Contoh Aman)": SAMPLE_FIXTURES_DIR / "demo_high_risk.json",
+        "Risiko Sedang (Contoh Aman)": SAMPLE_FIXTURES_DIR / "demo_medium_risk.json",
+        "Risiko Rendah (Contoh Aman)": SAMPLE_FIXTURES_DIR / "demo_low_risk.json",
     }
     return {k: v for k, v in mapping.items() if v.is_file()}
 
 
 def _plot_shap_contributions(top_shap_groups: list[tuple[str, str, float]]) -> plt.Figure:
-    labels = [item[1] for item in reversed(top_shap_groups)]
-    values = [item[2] for item in reversed(top_shap_groups)]
-    colors = ["#ff6b57" if v > 0 else "#78b0a0" for v in values]
+    """Render Morning Fjord daylight horizontal TreeSHAP bar chart."""
+    available_fonts = {f.name for f in fm.fontManager.ttflist}
+    plot_font = "DM Sans" if "DM Sans" in available_fonts else "sans-serif"
 
-    fig, ax = plt.subplots(figsize=(6.4, 2.8), facecolor="#201d19")
-    ax.set_facecolor("#282419")
-    ax.barh(labels, values, color=colors, edgecolor="#463f33", height=0.6)
-    ax.axvline(0.0, color="#8c7d65", linewidth=1.0)
-    ax.set_xlabel("Kontribusi Log-Odds (positif = menaikkan skor risiko)", color="#d5c4a1", fontsize=9)
-    ax.tick_params(colors="#ebdbb2", labelsize=8.5)
-    for spine in ax.spines.values():
-        spine.set_color("#463f33")
+    labels = [item[1] for item in reversed(top_shap_groups)]
+    values = [float(item[2]) for item in reversed(top_shap_groups)]
+    colors = ["#9c353a" if v > 0 else "#185d78" for v in values]
+
+    fig, ax = plt.subplots(figsize=(6.2, 2.9), facecolor="#f7fbfa")
+    ax.set_facecolor("#f7fbfa")
+    bars = ax.barh(labels, values, color=colors, edgecolor="none", height=0.56)
+    ax.axvline(0.0, color="#5d7478", linewidth=1.0)
+
+    max_abs = max((abs(v) for v in values), default=0.5)
+    pad = max(max_abs * 0.24, 0.12)
+    min_val = min(values, default=0.0)
+    max_val = max(values, default=0.0)
+    ax.set_xlim(min(0.0, min_val) - pad, max(0.0, max_val) + pad)
+
+    for bar, val in zip(bars, values):
+        offset = pad * 0.10
+        if val >= 0:
+            ax.text(
+                val + offset,
+                bar.get_y() + bar.get_height() / 2.0,
+                f"{val:+.2f}",
+                va="center",
+                ha="left",
+                color="#14252c",
+                fontsize=8.5,
+                fontfamily=plot_font,
+            )
+        else:
+            ax.text(
+                val - offset,
+                bar.get_y() + bar.get_height() / 2.0,
+                f"{val:+.2f}",
+                va="center",
+                ha="right",
+                color="#14252c",
+                fontsize=8.5,
+                fontfamily=plot_font,
+            )
+
+    ax.set_xlabel(
+        "Kontribusi log-odds (positif menaikkan skor risiko)",
+        color="#465d66",
+        fontsize=9,
+        fontfamily=plot_font,
+        labelpad=8,
+    )
+    ax.tick_params(axis="x", colors="#465d66", labelsize=8.5)
+    ax.tick_params(axis="y", colors="#14252c", labelsize=9, length=0)
+    for label in ax.get_xticklabels() + ax.get_yticklabels():
+        label.set_fontfamily(plot_font)
+
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_visible(False)
+    ax.spines["bottom"].set_color("#cbd8d6")
     fig.tight_layout()
     return fig
 
 
 def _render_result_panel(scan_record: dict[str, Any]) -> None:
     fi = scan_record["file_info"]
-    risk_tier = scan_record["risk_tier"]
+    risk_tier = str(scan_record["risk_tier"])
     risk_score = float(scan_record["risk_score"])
-    model_version = scan_record["model_version"]
+    model_version = str(scan_record["model_version"])
     explanation: ExplanationReport = scan_record["explanation"]
 
-    col_left, col_right = st.columns(2)
-    with col_left:
-        size_mb = int(fi.get("file_size", 0)) / (1024 * 1024)
-        st.markdown(
-            f"""
-            <div class="appsentry-bay">
-              <div class="appsentry-bay-label">Informasi Berkas</div>
-              <p><strong>Nama:</strong> <span class="appsentry-mono">{html.escape(str(fi.get("file_name", "-")))}</span></p>
-              <p><strong>Format:</strong> {html.escape(str(fi.get("pe_format", "-")))}</p>
-              <p><strong>Ukuran:</strong> <span class="appsentry-mono">{size_mb:.2f} MB</span></p>
-              <p><strong>SHA-256:</strong><br><span class="appsentry-mono" style="font-size:12px;word-break:break-all;">{html.escape(str(fi.get("sha256", "-")))}</span></p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    with col_right:
-        tier_cls = _tier_css_class(risk_tier)
-        mode_note = "Mode Contoh Aman" if scan_record.get("is_demo") else "Pemindaian Berkas Lokal"
-        st.markdown(
-            f"""
-            <div class="appsentry-well">
-              <div class="appsentry-bay-label">Hasil Analisis Risiko</div>
-              <div class="{tier_cls}">{html.escape(risk_tier)}</div>
-              <p style="margin-top:8px;"><strong>Estimasi Skor:</strong> <span class="appsentry-mono">{risk_score * 100:.1f}%</span></p>
-              <p><strong>Model:</strong> <span class="appsentry-mono">{html.escape(str(model_version))}</span></p>
-              <p><strong>Mode:</strong> {mode_note}</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    tier_label, dot_cls, fill_cls = _tier_meta(risk_tier)
+    thresholds = _load_thresholds()
+    low_pct = thresholds["low_max"] * 100.0
+    high_pct = thresholds["high_min"] * 100.0
+    score_pct = max(0.0, min(100.0, risk_score * 100.0))
+    fill_width = max(4.0, score_pct)
+    mode_tag = "Mode contoh aman" if scan_record.get("is_demo") else "Pemindaian lokal"
+    elapsed_ms = float(scan_record.get("elapsed_ms", 0.0) or 0.0)
 
     if scan_record.get("fixture_note"):
-        st.info(str(scan_record["fixture_note"]))
+        st.markdown(
+            f'<div class="appsentry-notice">{html.escape(str(scan_record["fixture_note"]))}</div>',
+            unsafe_allow_html=True,
+        )
 
+    # Band 3: 50/50 File Information (LEFT) | Risk Analysis Result (RIGHT)
     st.markdown(
         f"""
-        <div class="appsentry-bay">
-          <div class="appsentry-bay-label">Penjelasan dan Saran Tindakan (Bahasa Indonesia)</div>
-          <p>{html.escape(explanation.summary_id)}</p>
-          <p><strong>{html.escape(explanation.action_guidance_id)}</strong></p>
+        <div class="timmy-grid-2" data-timmy-equal-row>
+          <section class="timmy-card">
+            <div class="appsentry-card-head">
+              <h2 class="appsentry-card-title">Informasi berkas</h2>
+            </div>
+            <dl class="timmy-ledger">
+              <div class="timmy-ledger-row">
+                <dt>Nama berkas</dt>
+                <dd>{html.escape(str(fi.get("file_name", "-")))}</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>SHA-256</dt>
+                <dd><code class="timmy-hash-inline">{html.escape(str(fi.get("sha256", "-")))}</code></dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>Ukuran berkas</dt>
+                <dd>{html.escape(_format_size(int(fi.get("file_size", 0) or 0)))}</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>Format berkas</dt>
+                <dd>{html.escape(str(fi.get("pe_format", "-")))}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="timmy-card">
+            <div class="appsentry-card-head">
+              <h2 class="appsentry-card-title">Hasil analisis risiko</h2>
+              <span class="appsentry-card-meta">{html.escape(mode_tag)}</span>
+            </div>
+            <dl class="timmy-ledger">
+              <div class="timmy-ledger-row">
+                <dt>Indikator risiko</dt>
+                <dd><span class="timmy-status-badge"><span class="timmy-dot {dot_cls}"></span>{html.escape(tier_label)}</span></dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>Estimasi skor</dt>
+                <dd><span class="appsentry-score-inline">{score_pct:.1f}%</span></dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>Versi model</dt>
+                <dd>{html.escape(model_version)}</dd>
+              </div>
+            </dl>
+            <div class="appsentry-meter-track" aria-hidden="true">
+              <div class="appsentry-meter-fill {fill_cls}" style="width: {fill_width:.1f}%;"></div>
+            </div>
+            <p class="appsentry-meter-note">Ambang kalibrasi: rendah &lt; {low_pct:.0f}%, tinggi &ge; {high_pct:.0f}%</p>
+          </section>
         </div>
         """,
         unsafe_allow_html=True,
     )
-
-    ind_col, shap_col = st.columns(2)
-    with ind_col:
-        st.markdown("**Indikator Utama dan Bukti Statis**")
-        ind_df = pd.DataFrame(
-            [
-                {"No": r.no, "Indikator": r.indicator, "Keterangan": r.description}
-                for r in explanation.indicators
-            ]
-        )
-        st.dataframe(ind_df, use_container_width=True, hide_index=True)
-
-    with shap_col:
-        st.markdown("**Kontribusi Kelompok Fitur (TreeSHAP)**")
-        if explanation.top_shap_groups:
-            fig = _plot_shap_contributions(explanation.top_shap_groups)
-            st.pyplot(fig, use_container_width=True)
-            plt.close(fig)
-
-    with st.expander("Lihat Analisis Detail (Teknis PE & TreeSHAP)"):
-        st.json(
-            {
-                "evidence": scan_record.get("evidence", {}),
-                "top_shap_groups": [
-                    {"key": k, "label": lbl, "shap_log_odds": round(val, 5)}
-                    for k, lbl, val in explanation.top_shap_groups
-                ],
-                "elapsed_ms": round(float(scan_record.get("elapsed_ms", 0.0)), 2),
-            }
-        )
 
     payload_for_export = {
         "file_info": fi,
@@ -158,93 +251,226 @@ def _render_result_panel(scan_record: dict[str, Any]) -> None:
         "top_shap_groups": explanation.top_shap_groups,
         "disclaimer_id": explanation.disclaimer_id,
     }
+    pdf_bytes = render_pdf_report(payload_for_export)
+    html_str = render_html_report(payload_for_export)
+    show_detail = bool(st.session_state.get("show_detailed_analysis", False))
 
-    dl1, dl2 = st.columns(2)
-    with dl1:
-        pdf_bytes = render_pdf_report(payload_for_export)
-        st.download_button(
-            "Unduh Laporan PDF",
-            data=pdf_bytes,
-            file_name=f"appsentry_{fi.get('file_name', 'laporan')}.pdf",
-            mime="application/pdf",
-            use_container_width=True,
-        )
-    with dl2:
-        html_str = render_html_report(payload_for_export)
-        st.download_button(
-            "Unduh Laporan HTML",
-            data=html_str.encode("utf-8"),
-            file_name=f"appsentry_{fi.get('file_name', 'laporan')}.html",
-            mime="text/html",
-            use_container_width=True,
-        )
+    # Band 4: 50/50 Key Indicators & Evidence (LEFT) | Explanation + 2 Actions (RIGHT)
+    col_ind, col_exp = st.columns(2, gap="large")
+    with col_ind:
+        with st.container(border=True, key="card_indicators", height="stretch"):
+            st.markdown(
+                '<div class="appsentry-card-head">'
+                '<h2 class="appsentry-card-title">Indikator utama dan bukti</h2>'
+                "</div>",
+                unsafe_allow_html=True,
+            )
+            rows_html = "".join(
+                f"<tr><td>{int(r.no)}</td><td><strong>{html.escape(r.indicator)}</strong></td>"
+                f"<td>{html.escape(r.description)}</td></tr>"
+                for r in explanation.indicators
+            )
+            st.markdown(
+                f"""
+                <div class="timmy-table-wrap">
+                  <table class="timmy-table">
+                    <thead><tr><th>No.</th><th>Indikator</th><th>Nilai / Keterangan</th></tr></thead>
+                    <tbody>{rows_html}</tbody>
+                  </table>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    with col_exp:
+        with st.container(border=True, key="card_explanation", height="stretch"):
+            st.markdown(
+                f"""
+                <div class="appsentry-card-head">
+                  <h2 class="appsentry-card-title">Penjelasan</h2>
+                </div>
+                <p class="appsentry-card-copy">{html.escape(explanation.summary_id)}</p>
+                <div class="appsentry-guidance">
+                  <span class="timmy-dot dot-accent" aria-hidden="true"></span>
+                  <span>{html.escape(explanation.action_guidance_id)}</span>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            with st.container(horizontal=True, gap="small"):
+                st.download_button(
+                    "Unduh Laporan PDF",
+                    data=pdf_bytes,
+                    file_name=f"appsentry_{fi.get('file_name', 'laporan')}.pdf",
+                    mime="application/pdf",
+                    type="primary",
+                    width="stretch",
+                )
+                detail_label = (
+                    "Sembunyikan Analisis Detail" if show_detail else "Lihat Analisis Detail"
+                )
+                if st.button(
+                    detail_label,
+                    key="toggle_detail_btn",
+                    type="secondary",
+                    width="stretch",
+                ):
+                    st.session_state["show_detailed_analysis"] = not show_detail
+                    st.rerun()
+
+    # Band 5: Expandable TreeSHAP & Technical Evidence
+    if show_detail:
+        d_left, d_right = st.columns([1.05, 0.95], gap="large")
+        with d_left:
+            with st.container(border=True, key="card_detail_shap", height="stretch"):
+                st.markdown(
+                    '<div class="appsentry-card-head">'
+                    '<h2 class="appsentry-card-title">Kontribusi kelompok fitur (TreeSHAP)</h2>'
+                    '<span class="appsentry-card-meta">Merah menaikkan risiko, biru menurunkan risiko</span>'
+                    "</div>",
+                    unsafe_allow_html=True,
+                )
+                if explanation.top_shap_groups:
+                    fig = _plot_shap_contributions(explanation.top_shap_groups)
+                    st.pyplot(fig, use_container_width=True)
+                    plt.close(fig)
+
+        with d_right:
+            with st.container(border=True, key="card_detail_tech", height="stretch"):
+                st.markdown(
+                    '<div class="appsentry-card-head">'
+                    '<h2 class="appsentry-card-title">Bukti teknis PE dan ekspor HTML</h2>'
+                    "</div>",
+                    unsafe_allow_html=True,
+                )
+                st.json(
+                    {
+                        "evidence": scan_record.get("evidence", {}),
+                        "top_shap_groups": [
+                            {"key": k, "label": lbl, "shap_log_odds": round(val, 5)}
+                            for k, lbl, val in explanation.top_shap_groups
+                        ],
+                        "elapsed_ms": round(elapsed_ms, 2),
+                    }
+                )
+                st.download_button(
+                    "Unduh Laporan HTML",
+                    data=html_str.encode("utf-8"),
+                    file_name=f"appsentry_{fi.get('file_name', 'laporan')}.html",
+                    mime="text/html",
+                    type="secondary",
+                    width="stretch",
+                )
 
     st.markdown(
-        f'<div class="appsentry-disclaimer"><strong>Batasan Analisis:</strong> {html.escape(DISCLAIMER_ID)}</div>',
+        f'<div class="appsentry-footnote"><strong>Batasan Analisis:</strong> {html.escape(DISCLAIMER_ID)}</div>',
         unsafe_allow_html=True,
     )
 
 
 def _run_scan_tab() -> None:
-    save_opt_in = st.checkbox(
-        "Simpan ringkasan hash dan skor ke riwayat lokal (SQLite)",
-        value=False,
-        help="Berkas biner tidak pernah disimpan. Hanya metadata dan SHA-256 yang dicatat jika Anda menyetujui.",
-    )
+    fixtures = _load_demo_fixtures()
 
-    uploaded = st.file_uploader(
-        "Unggah berkas Windows PE (.exe atau .dll, maksimal 50 MB)",
-        type=["exe", "dll"],
-    )
+    # Band 2: Full-width centered Upload File card with integrated demo/opt-in bar
+    with st.container(border=True, key="card_upload"):
+        st.markdown(
+            '<div class="appsentry-card-head">'
+            '<h2 class="appsentry-card-title">Unggah berkas</h2>'
+            '<span class="appsentry-card-meta">Berkas Windows .exe atau .dll, maksimal 50 MB, diproses offline</span>'
+            "</div>",
+            unsafe_allow_html=True,
+        )
+        uploaded = st.file_uploader(
+            "Unggah berkas Windows PE (.exe atau .dll, maksimal 50 MB)",
+            type=["exe", "dll"],
+            label_visibility="collapsed",
+        )
+        st.markdown('<div class="appsentry-upload-divider"></div>', unsafe_allow_html=True)
+        u1, u2, u3 = st.columns([1.45, 1.45, 1.0], gap="medium", vertical_alignment="center")
+        with u1:
+            save_opt_in = st.toggle(
+                "Simpan ke riwayat lokal (SQLite)",
+                value=False,
+            )
+        with u2:
+            if fixtures:
+                choice = st.selectbox(
+                    "Mode contoh aman",
+                    list(fixtures.keys()),
+                    label_visibility="collapsed",
+                )
+            else:
+                choice = ""
+                st.caption("Berkas contoh tidak ditemukan.")
+        with u3:
+            demo_clicked = (
+                st.button(
+                    "Coba contoh aman",
+                    type="primary",
+                    use_container_width=True,
+                )
+                if fixtures
+                else False
+            )
 
     if uploaded is not None:
         raw_bytes = uploaded.getvalue()
-        val = validate_pe_bytes(raw_bytes, uploaded.name)
-        if not val.valid:
-            st.error(f"Status: Tidak dapat dianalisis. {val.error_message}")
-            return
+        file_digest = hashlib.sha256(raw_bytes).hexdigest()
+        upload_key = f"{uploaded.name}:{len(raw_bytes)}:{file_digest}"
 
-        with st.spinner("Mengekstraksi fitur statis dalam proses terisolasi..."):
-            ext_res = extract_features_isolated(raw_bytes, val.file_name)
+        if st.session_state.get("last_uploaded_key") != upload_key:
+            val = validate_pe_bytes(raw_bytes, uploaded.name)
+            if not val.valid:
+                st.session_state["last_uploaded_key"] = upload_key
+                st.session_state.pop("active_scan_record", None)
+                st.error(f"Status: Tidak dapat dianalisis. {val.error_message}")
+                return
 
-        if not ext_res.ok or ext_res.feature_vector is None:
-            st.error(f"Status: {ext_res.status}. {ext_res.error_message}")
-            return
+            with st.spinner("Mengekstraksi fitur statis dalam proses terisolasi..."):
+                ext_res = extract_features_isolated(raw_bytes, val.file_name)
 
-        try:
-            model = AppSentryModel()
-        except ModelNotFoundError as exc:
-            st.warning(str(exc))
-            return
+            if not ext_res.ok or ext_res.feature_vector is None:
+                st.session_state["last_uploaded_key"] = upload_key
+                st.session_state.pop("active_scan_record", None)
+                st.error(f"Status: {ext_res.status}. {ext_res.error_message}")
+                return
 
-        pred = model.predict_vector(ext_res.feature_vector, group_slices=ext_res.group_slices or None)
-        exp = generate_indonesian_explanation(
-            pred.risk_tier,
-            pred.risk_score,
-            pred.group_contributions,
-            ext_res.evidence,
-        )
+            try:
+                model = AppSentryModel()
+            except ModelNotFoundError as exc:
+                st.warning(str(exc))
+                return
 
-        file_info = {
-            "file_name": val.file_name,
-            "file_size": val.file_size,
-            "pe_format": val.pe_format,
-            "sha256": val.sha256,
-        }
-        if save_opt_in:
-            save_scan(
-                file_name=val.file_name,
-                sha256=val.sha256,
-                file_size=val.file_size,
-                pe_format=val.pe_format,
-                risk_tier=pred.risk_tier,
-                risk_score=pred.risk_score,
-                model_version=pred.model_version,
-                is_demo=False,
+            pred = model.predict_vector(
+                ext_res.feature_vector,
+                group_slices=ext_res.group_slices or None,
             )
+            exp = generate_indonesian_explanation(
+                pred.risk_tier,
+                pred.risk_score,
+                pred.group_contributions,
+                ext_res.evidence,
+            )
+            file_info = {
+                "file_name": val.file_name,
+                "file_size": val.file_size,
+                "pe_format": val.pe_format,
+                "sha256": val.sha256,
+            }
+            if save_opt_in:
+                save_scan(
+                    file_name=val.file_name,
+                    sha256=val.sha256,
+                    file_size=val.file_size,
+                    pe_format=val.pe_format,
+                    risk_tier=pred.risk_tier,
+                    risk_score=pred.risk_score,
+                    model_version=pred.model_version,
+                    is_demo=False,
+                )
 
-        _render_result_panel(
-            {
+            st.session_state["last_uploaded_key"] = upload_key
+            st.session_state["active_scan_record"] = {
                 "file_info": file_info,
                 "risk_tier": pred.risk_tier,
                 "risk_score": pred.risk_score,
@@ -254,24 +480,13 @@ def _run_scan_tab() -> None:
                 "elapsed_ms": ext_res.elapsed_ms + pred.inference_ms,
                 "is_demo": False,
             }
-        )
-        return
 
-    st.markdown("---")
-    st.markdown("**Mode Contoh Aman (Tanpa Malware Aktif)**")
-    fixtures = _load_demo_fixtures()
-    if not fixtures:
-        st.info("Belum ada berkas contoh aman di folder sample_fixtures/.")
-        return
-
-    choice = st.selectbox("Pilih contoh hasil pemindaian aman untuk simulasi:", list(fixtures.keys()))
-    if st.button("Tampilkan Contoh Pemindaian", type="primary"):
+    if demo_clicked and fixtures and choice in fixtures:
         data = json.loads(fixtures[choice].read_text(encoding="utf-8"))
         file_info = dict(data["file_info"])
         evidence = dict(data["evidence"])
         model_version = str(data.get("model_version", "Demo"))
 
-        # If a trained local model AND a real feature_vector exist, score live; otherwise display safe fixture values
         if isinstance(data.get("feature_vector"), list) and (MODELS_DIR / "lightgbm_appsentry.txt").is_file():
             model = AppSentryModel()
             pred = model.predict_vector(np.asarray(data["feature_vector"], dtype=np.float32))
@@ -297,87 +512,386 @@ def _run_scan_tab() -> None:
                 is_demo=True,
             )
 
-        _render_result_panel(
-            {
-                "file_info": file_info,
-                "risk_tier": risk_tier,
-                "risk_score": risk_score,
-                "model_version": model_version,
-                "explanation": exp,
-                "evidence": evidence,
-                "elapsed_ms": 0.0,
-                "is_demo": True,
-                "fixture_note": data.get("fixture_note", ""),
-            }
-        )
+        st.session_state.pop("last_uploaded_key", None)
+        st.session_state["active_scan_record"] = {
+            "file_info": file_info,
+            "risk_tier": risk_tier,
+            "risk_score": risk_score,
+            "model_version": model_version,
+            "explanation": exp,
+            "evidence": evidence,
+            "elapsed_ms": 0.0,
+            "is_demo": True,
+            "fixture_note": data.get("fixture_note", ""),
+        }
+
+    active = st.session_state.get("active_scan_record")
+    if active is not None:
+        _render_result_panel(active)
+        return
+
+    thresholds = _load_thresholds()
+    low_pct = thresholds["low_max"] * 100.0
+    high_pct = thresholds["high_min"] * 100.0
+    st.markdown(
+        f"""
+        <div class="timmy-grid-2" data-timmy-equal-row>
+          <section class="timmy-card">
+            <div class="appsentry-card-head">
+              <h2 class="appsentry-card-title">Siap memeriksa berkas</h2>
+            </div>
+            <p class="appsentry-card-copy">
+              Unggah aplikasi Windows (.exe atau .dll) atau tekan <strong>Coba contoh aman</strong> di atas untuk melihat hasil analisis. Pemeriksaan berjalan statis di proses terisolasi maksimal 25 detik tanpa menjalankan berkas.
+            </p>
+          </section>
+
+          <section class="timmy-card">
+            <div class="appsentry-card-head">
+              <h2 class="appsentry-card-title">Tiga tingkatan risiko</h2>
+            </div>
+            <dl class="timmy-ledger">
+              <div class="timmy-ledger-row">
+                <dt><span class="timmy-status-badge"><span class="timmy-dot dot-ok"></span>Risiko Rendah</span></dt>
+                <dd>Skor di bawah {low_pct:.0f}%, pola menyerupai aplikasi aman</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt><span class="timmy-status-badge"><span class="timmy-dot dot-warn"></span>Risiko Sedang</span></dt>
+                <dd>Skor {low_pct:.0f}% - {high_pct:.0f}%, indikator campuran</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt><span class="timmy-status-badge"><span class="timmy-dot dot-err"></span>Risiko Tinggi</span></dt>
+                <dd>Skor {high_pct:.0f}% ke atas, kemiripan sampel berbahaya</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def _run_history_tab() -> None:
-    st.markdown("**Riwayat Pemindaian Lokal (Opt-In SQLite)**")
     rows = list_scans(limit=100)
     if not rows:
         st.markdown(
             """
-            <div class="appsentry-bay">
-              <div class="appsentry-bay-label">Belum Ada Riwayat Tersimpan</div>
-              <p>Riwayat hanya dicatat apabila Anda mencentang opsi penyimpanan pada tab Pindai. Tidak ada berkas .exe atau .dll yang pernah disimpan di basis data lokal.</p>
-            </div>
+            <section class="timmy-card">
+              <div class="appsentry-card-head">
+                <h2 class="appsentry-card-title">Riwayat pemindaian lokal</h2>
+              </div>
+              <p class="appsentry-card-copy">
+                Belum ada catatan tersimpan. Riwayat hanya dicatat apabila Anda mengaktifkan opsi penyimpanan pada tab Pindai. Tidak ada berkas .exe atau .dll yang pernah disimpan di basis data lokal.
+              </p>
+            </section>
             """,
             unsafe_allow_html=True,
         )
         return
 
-    df = pd.DataFrame(rows)[
-        ["created_at", "file_name", "pe_format", "risk_tier", "risk_score", "sha256", "model_version"]
-    ]
-    df["risk_score"] = df["risk_score"].map(lambda x: f"{float(x) * 100:.1f}%")
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    total_scans = len(rows)
+    high_count = sum(1 for r in rows if r.get("risk_tier") == "RISIKO TINGGI")
+    local_count = sum(1 for r in rows if not int(r.get("is_demo", 0) or 0))
 
-    if st.button("Hapus Semua Riwayat Lokal"):
+    st.markdown(
+        f"""
+        <div class="timmy-kpi-grid">
+          <div class="timmy-card">
+            <div class="appsentry-card-kicker">Total pemindaian</div>
+            <div class="appsentry-kpi-value">{total_scans}</div>
+            <p class="appsentry-kpi-sub">Catatan tersimpan di SQLite lokal</p>
+          </div>
+          <div class="timmy-card">
+            <div class="appsentry-card-kicker">Terdeteksi risiko tinggi</div>
+            <div class="appsentry-kpi-value">{high_count}</div>
+            <p class="appsentry-kpi-sub">Perlu kehati-hatian sebelum pemasangan</p>
+          </div>
+          <div class="timmy-card">
+            <div class="appsentry-card-kicker">Pemindaian berkas lokal</div>
+            <div class="appsentry-kpi-value">{local_count}</div>
+            <p class="appsentry-kpi-sub">Berasal dari unggahan .exe atau .dll</p>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    body_rows = []
+    for r in rows:
+        tier_label, dot_cls, _ = _tier_meta(str(r.get("risk_tier", "")))
+        score_pct = float(r.get("risk_score", 0.0) or 0.0) * 100.0
+        sha_short = str(r.get("sha256", "-"))[:16]
+        body_rows.append(
+            "<tr>"
+            f"<td>{html.escape(str(r.get('created_at', '-')))}</td>"
+            f"<td><strong>{html.escape(str(r.get('file_name', '-')))}</strong></td>"
+            f"<td>{html.escape(str(r.get('pe_format', '-')))}</td>"
+            f'<td><span class="timmy-status-badge"><span class="timmy-dot {dot_cls}"></span>{html.escape(tier_label)}</span></td>'
+            f"<td>{score_pct:.1f}%</td>"
+            f"<td><code>{html.escape(sha_short)}...</code></td>"
+            f"<td>{html.escape(str(r.get('model_version', '-')))}</td>"
+            "</tr>"
+        )
+
+    st.markdown(
+        f"""
+        <section class="timmy-card">
+          <div class="appsentry-card-head">
+            <h2 class="appsentry-card-title">Riwayat pemindaian lokal (opt-in SQLite)</h2>
+          </div>
+          <div class="timmy-table-wrap">
+            <table class="timmy-table">
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Nama berkas</th>
+                  <th>Format</th>
+                  <th>Kategori</th>
+                  <th>Skor</th>
+                  <th>SHA-256</th>
+                  <th>Model</th>
+                </tr>
+              </thead>
+              <tbody>{"".join(body_rows)}</tbody>
+            </table>
+          </div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if st.button("Hapus semua riwayat lokal"):
         clear_history()
         st.rerun()
 
 
 def _run_evaluation_tab() -> None:
-    st.markdown("**Ringkasan Evaluasi Model pada Data Uji Temporal (EMBER2024)**")
     eval_path = MODELS_DIR / "eval_summary.json"
     if not eval_path.is_file():
         st.markdown(
             """
-            <div class="appsentry-well">
-              <div class="appsentry-bay-label">Hasil Evaluasi Belum Tersedia</div>
-              <p>Jalankan Notebook 04 di Google Colab Ultra pada data uji temporal (Minggu 53-64), lalu salin berkas <code>eval_summary.json</code> ke folder <code>models/</code> untuk menampilkan perbandingan metrik nyata di halaman ini.</p>
-            </div>
+            <section class="timmy-card">
+              <div class="appsentry-card-head">
+                <h2 class="appsentry-card-title">Evaluasi model temporal</h2>
+              </div>
+              <p class="appsentry-card-copy">
+                Jalankan Notebook 04 di Google Colab Ultra pada data uji temporal (Minggu 53 sampai 64), lalu salin berkas <code>eval_summary.json</code> ke folder <code>models/</code> untuk menampilkan perbandingan metrik di halaman ini.
+              </p>
+            </section>
             """,
             unsafe_allow_html=True,
         )
         return
 
     summary = json.loads(eval_path.read_text(encoding="utf-8"))
-    st.caption(f"Dataset: {summary.get('dataset', '-')} | Total sampel uji: {summary.get('test_samples', '-')}")
-    models_df = pd.DataFrame(summary.get("models", []))
-    if not models_df.empty:
-        st.dataframe(models_df, use_container_width=True, hide_index=True)
+    models = summary.get("models", [])
+    test_samples = int(summary.get("test_samples", 0) or 0)
+    dataset_label = str(summary.get("dataset", "EMBER2024"))
+
+    primary = next(
+        (m for m in models if "500K" in str(m.get("model", ""))),
+        models[-1] if models else {},
+    )
+
+    if primary:
+        acc_pct = float(primary.get("accuracy", 0.0)) * 100.0
+        auc_val = float(primary.get("roc_auc", 0.0))
+        fpr_pct = float(primary.get("fpr", 0.0)) * 100.0
+        size_mb = float(primary.get("model_size_mb", 0.0))
+        st.markdown(
+            f"""
+            <div class="timmy-kpi-grid">
+              <div class="timmy-card">
+                <div class="appsentry-card-kicker">Akurasi uji temporal</div>
+                <div class="appsentry-kpi-value">{acc_pct:.2f}%</div>
+                <p class="appsentry-kpi-sub">{test_samples:,} sampel Minggu 53 sampai 64</p>
+              </div>
+              <div class="timmy-card">
+                <div class="appsentry-card-kicker">ROC-AUC</div>
+                <div class="appsentry-kpi-value">{auc_val:.4f}</div>
+                <p class="appsentry-kpi-sub">Pemisahan aplikasi aman dan berbahaya</p>
+              </div>
+              <div class="timmy-card">
+                <div class="appsentry-card-kicker">False positive rate</div>
+                <div class="appsentry-kpi-value">{fpr_pct:.2f}%</div>
+                <p class="appsentry-kpi-sub">Peringatan keliru pada aplikasi aman</p>
+              </div>
+              <div class="timmy-card">
+                <div class="appsentry-card-kicker">Ukuran model</div>
+                <div class="appsentry-kpi-value">{size_mb:.2f} MB</div>
+                <p class="appsentry-kpi-sub">Berjalan lokal tanpa GPU atau cloud</p>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    if models:
+        model_rows = []
+        for m in models:
+            name = str(m.get("model", "-"))
+            row_cls = ' class="is-primary-row"' if m is primary else ""
+            model_rows.append(
+                f"<tr{row_cls}>"
+                f"<td>{html.escape(name)}</td>"
+                f"<td>{float(m.get('accuracy', 0.0)) * 100.0:.2f}%</td>"
+                f"<td>{float(m.get('precision_malicious', 0.0)) * 100.0:.2f}%</td>"
+                f"<td>{float(m.get('recall_malicious', 0.0)) * 100.0:.2f}%</td>"
+                f"<td>{float(m.get('macro_f1', 0.0)) * 100.0:.2f}%</td>"
+                f"<td>{float(m.get('roc_auc', 0.0)):.4f}</td>"
+                f"<td>{float(m.get('fpr', 0.0)) * 100.0:.2f}%</td>"
+                f"<td>{float(m.get('model_size_mb', 0.0)):.2f} MB</td>"
+                "</tr>"
+            )
+        st.markdown(
+            f"""
+            <section class="timmy-card">
+              <div class="appsentry-card-head">
+                <h2 class="appsentry-card-title">Perbandingan model pada data uji temporal</h2>
+                <span class="appsentry-card-meta">{html.escape(dataset_label)}</span>
+              </div>
+              <div class="timmy-table-wrap">
+                <table class="timmy-table">
+                  <thead>
+                    <tr>
+                      <th>Model</th>
+                      <th>Akurasi</th>
+                      <th>Presisi</th>
+                      <th>Recall</th>
+                      <th>Macro-F1</th>
+                      <th>ROC-AUC</th>
+                      <th>FPR</th>
+                      <th>Ukuran</th>
+                    </tr>
+                  </thead>
+                  <tbody>{"".join(model_rows)}</tbody>
+                </table>
+              </div>
+            </section>
+            """,
+            unsafe_allow_html=True,
+        )
+
     ablation = summary.get("ablation", [])
-    if ablation:
-        st.markdown("**Eksperimen Ablation Kelompok Fitur**")
-        st.dataframe(pd.DataFrame(ablation), use_container_width=True, hide_index=True)
+    cm = primary.get("confusion_matrix", {}) if primary else {}
+    challenge = summary.get("challenge_set", {})
 
+    ablation_rows = []
+    for item in ablation:
+        key = str(item.get("ablated_group", "-"))
+        meta = GROUP_META_BY_KEY.get(key)
+        label = meta.label_id if meta else key
+        ablation_rows.append(
+            "<tr>"
+            f"<td>{html.escape(label)}</td>"
+            f"<td>{float(item.get('accuracy', 0.0)) * 100.0:.2f}%</td>"
+            f"<td>{float(item.get('roc_auc', 0.0)):.4f}</td>"
+            "</tr>"
+        )
 
-def _run_about_tab() -> None:
+    c_samples = int(challenge.get("samples", 0) or 0)
+    c_recall = float(challenge.get("recall_malicious", 0.0) or 0.0) * 100.0
+
     st.markdown(
         f"""
-        <div class="appsentry-bay">
-          <div class="appsentry-bay-label">Tentang {APP_NAME} (v{APP_VERSION})</div>
-          <p>AppSentry membantu pengguna Windows nonteknis dan pelaku UMKM memeriksa risiko berkas instalasi (.exe dan .dll) secara lokal sebelum pemasangan, mendukung SDG 9 terkait hambatan adopsi teknologi pada UMKM.</p>
-          <p><strong>Privasi dan Keamanan:</strong> Ekstraksi fitur berjalan statis di dalam subprocess terisolasi tanpa mengeksekusi berkas, tanpa akses jaringan keluar, dan tanpa mengirim sampel ke cloud atau API AI eksternal.</p>
-          <p><strong>Etika dan Batasan:</strong> False negative berisiko meloloskan berkas berbahaya, sedangkan false positive dapat menandai aplikasi kecil yang sah namun belum memiliki tanda tangan digital resmi. Analisis statis juga terbatas pada berkas yang mengalami packing atau obfuscation.</p>
+        <div class="timmy-grid-2" data-timmy-equal-row>
+          <section class="timmy-card">
+            <div class="appsentry-card-head">
+              <h2 class="appsentry-card-title">Eksperimen ablation kelompok fitur</h2>
+            </div>
+            <div class="timmy-table-wrap">
+              <table class="timmy-table">
+                <thead>
+                  <tr><th>Kelompok fitur yang dihilangkan</th><th>Akurasi</th><th>ROC-AUC</th></tr>
+                </thead>
+                <tbody>{"".join(ablation_rows)}</tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="timmy-card">
+            <div class="appsentry-card-head">
+              <h2 class="appsentry-card-title">Confusion matrix dan challenge set</h2>
+            </div>
+            <dl class="timmy-ledger">
+              <div class="timmy-ledger-row">
+                <dt>True Negative (aman tepat)</dt>
+                <dd>{int(cm.get("tn", 0)):,}</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>False Positive (keliru ditandai)</dt>
+                <dd>{int(cm.get("fp", 0)):,}</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>True Positive (berbahaya tepat)</dt>
+                <dd>{int(cm.get("tp", 0)):,}</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>False Negative (lolos deteksi)</dt>
+                <dd>{int(cm.get("fn", 0)):,}</dd>
+              </div>
+              <div class="timmy-ledger-row">
+                <dt>Challenge set ({c_samples:,} sampel evasif)</dt>
+                <dd>Recall {c_recall:.2f}%</dd>
+              </div>
+            </dl>
+          </section>
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+
+def _run_about_tab() -> None:
+    thresholds = _load_thresholds()
+    low_pct = thresholds["low_max"] * 100.0
+    high_pct = thresholds["high_min"] * 100.0
+
     st.markdown(
-        f'<div class="appsentry-disclaimer"><strong>Batasan Analisis:</strong> {html.escape(DISCLAIMER_ID)}</div>',
+        f"""
+        <div class="timmy-grid-2" data-timmy-equal-row>
+          <section class="timmy-card">
+            <div class="appsentry-card-head">
+              <h2 class="appsentry-card-title">Tentang {html.escape(APP_NAME)} (v{html.escape(APP_VERSION)})</h2>
+            </div>
+            <p class="appsentry-card-copy">
+              AppSentry membantu pengguna Windows nonteknis dan pelaku UMKM memeriksa risiko berkas instalasi (.exe dan .dll) secara lokal sebelum pemasangan, mendukung SDG 9 terkait hambatan adopsi teknologi pada UMKM. Penjelasan diringkas dalam Bahasa Indonesia yang mudah dipahami bersama bukti statis TreeSHAP.
+            </p>
+          </section>
+
+          <section class="timmy-card">
+            <div class="appsentry-card-head">
+              <h2 class="appsentry-card-title">Privasi, isolasi, dan etika</h2>
+            </div>
+            <p class="appsentry-card-copy">
+              Ekstraksi fitur berjalan statis di dalam subprocess terisolasi selama maksimal 25 detik tanpa menjalankan berkas, tanpa akses jaringan keluar, dan tanpa mengirim sampel ke cloud atau API AI eksternal. False negative berisiko meloloskan berkas berbahaya, sedangkan false positive dapat menandai aplikasi kecil yang sah namun belum memiliki tanda tangan digital resmi.
+            </p>
+          </section>
+        </div>
+
+        <section class="timmy-card">
+          <div class="appsentry-card-head">
+            <h2 class="appsentry-card-title">Panduan membaca tiga tingkatan risiko</h2>
+          </div>
+          <dl class="timmy-ledger">
+            <div class="timmy-ledger-row">
+              <dt><span class="timmy-status-badge"><span class="timmy-dot dot-ok"></span>Risiko Rendah (&lt; {low_pct:.0f}%)</span></dt>
+              <dd>Pola statis menyerupai aplikasi aman pada data latih, tetap pastikan unduhan berasal dari situs resmi</dd>
+            </div>
+            <div class="timmy-ledger-row">
+              <dt><span class="timmy-status-badge"><span class="timmy-dot dot-warn"></span>Risiko Sedang ({low_pct:.0f}% - {high_pct:.0f}%)</span></dt>
+              <dd>Indikator campuran seperti aplikasi utilitas tanpa tanda tangan digital, verifikasi penerbit sebelum pemasangan</dd>
+            </div>
+            <div class="timmy-ledger-row">
+              <dt><span class="timmy-status-badge"><span class="timmy-dot dot-err"></span>Risiko Tinggi (&ge; {high_pct:.0f}%)</span></dt>
+              <dd>Kemiripan statis kuat dengan sampel berbahaya, jangan jalankan di komputer usaha tanpa pemeriksaan lanjutan</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div class="appsentry-footnote">
+          <strong>Batasan Analisis:</strong> {html.escape(DISCLAIMER_ID)}
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
@@ -391,11 +905,14 @@ def main() -> None:
 
     st.markdown(
         f"""
-        <div class="appsentry-masthead">
-          <div class="appsentry-masthead-kicker">APPSENTRY v{APP_VERSION} // PEMINDAI STATIS PE LOKAL</div>
-          <div class="appsentry-masthead-title">Deteksi Risiko Malware Windows dengan Penjelasan Bahasa Indonesia</div>
-          <p class="appsentry-masthead-sub">Pemeriksaan statis offline untuk berkas .exe dan .dll bagi pengguna nonteknis dan UMKM.</p>
-        </div>
+        <header class="appsentry-topbar timmy-frosted-glass">
+          <div class="appsentry-brand">
+            {SOLACE_HORIZON_SVG}
+            <h1 class="appsentry-brand-title">{html.escape(APP_NAME)}</h1>
+            <span class="appsentry-brand-tagline">Pemindai statis PE Windows lokal</span>
+          </div>
+          <span class="timmy-status-badge"><span class="timmy-dot dot-ok"></span>Offline lokal</span>
+        </header>
         """,
         unsafe_allow_html=True,
     )

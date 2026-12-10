@@ -26,6 +26,28 @@ def test_streamlit_app_renders_all_tabs_without_exception() -> None:
     at.run(timeout=15)
     assert not at.exception
     assert len(at.tabs) == 4
-    # Trigger Safe Demo Mode button to verify results panel, TreeSHAP plot, and PDF/HTML export
+    # Trigger Safe Demo Mode button to verify results panel, then toggle Detailed Analysis (TreeSHAP + HTML export)
     at.button[0].click().run(timeout=15)
     assert not at.exception
+    at.button[1].click().run(timeout=15)
+    assert not at.exception
+
+
+def test_timmy_touch_v48_ui_hygiene() -> None:
+    styles_txt = (PROJECT_ROOT / "app" / "styles.py").read_text(encoding="utf-8")
+    for required in (
+        "Newsreader",
+        "DM Sans",
+        '[data-testid="stAlert"]',
+        "prefers-reduced-motion",
+        "prefers-reduced-transparency",
+        ".timmy-frosted-glass",
+    ):
+        assert required in styles_txt, f"Missing {required} in app/styles.py"
+    for forbidden in ("text-transform: uppercase", "timmy-liquid-glass", "Arial", "#171512"):
+        assert forbidden not in styles_txt, f"Forbidden token {forbidden} in app/styles.py"
+
+    report_txt = (PROJECT_ROOT / "src" / "appsentry" / "report_gen.py").read_text(encoding="utf-8")
+    assert "Newsreader" in report_txt and "DM Sans" in report_txt
+    assert "Arial" not in report_txt
+    assert "#f8f5ee" not in report_txt
