@@ -33,7 +33,7 @@ python3 -I _tools/links.py
 ## Stage 06 & 07 Deliverables
 
 - **PKM-KC Final Report:** [docs/Group2_AppSentry_Final_Report_PKMKC.docx](docs/Group2_AppSentry_Final_Report_PKMKC.docx)
-- **Presentation (11 Slides):** [docs/Group2_AppSentry_Presentation.pptx](docs/Group2_AppSentry_Presentation.pptx)
+- **Presentation (12 Slides):** [docs/Group2_AppSentry_Presentation.pptx](docs/Group2_AppSentry_Presentation.pptx)
 - **Live Demo Script:** [docs/DEMO_SCRIPT_60_90S.md](docs/DEMO_SCRIPT_60_90S.md)
 - **AI Declaration & Contributorship:** [docs/Group2_Generative_AI_Declaration.docx](docs/Group2_Generative_AI_Declaration.docx) | [docs/Group2_Form_of_Contributorship.docx](docs/Group2_Form_of_Contributorship.docx)
 - **Stage 06 Field Toolkits:** `_tools/run_benign_pe_test.py`, `_tools/export_study_samples.py`, `_tools/analyze_user_study.py`

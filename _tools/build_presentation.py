@@ -1,7 +1,7 @@
-"""Build 11-slide 16:9 Timmy's Touch v4.2.0 (Morning Fjord) deck for AppSentry.
+"""Build 12-slide 16:9 Timmy's Touch v6.4.3 (Morning Fjord) deck for AppSentry.
 
 Design Read:
-Reading this as: 11-slide 16:9 university PKM-KC technical presentation deck for
+Reading this as: 12-slide 16:9 university PKM-KC technical presentation deck for
 BINUS AI lecturers and peers in Deck mode, palette Morning Fjord, dials 6/1/4.
 
 Output: docs/Group2_AppSentry_Presentation.pptx
@@ -30,9 +30,11 @@ LOGO_PATH = ROOT / "_assets" / "binus_logo.png"
 EVAL_PATH = ROOT / "models" / "eval_summary.json"
 META_PATH = ROOT / "models" / "model_metadata.json"
 SPLIT_PATH = ROOT / "stages" / "01_data-audit" / "output" / "split_manifest.json"
+BENIGN_PATH = ROOT / "stages" / "06_evaluation-study" / "output" / "benign_pe_results.json"
+STUDY_PATH = ROOT / "stages" / "06_evaluation-study" / "output" / "user_study_summary.json"
 PLOTS_DIR = ROOT / "stages" / "06_evaluation-study" / "output" / "plots"
 
-# Timmy's Touch v4.2.0: Morning Fjord tokens
+# Timmy's Touch v6.4.3: Morning Fjord (same-polarity light tonal plates)
 BG_TOP = "F5F9F8"
 BG_BOTTOM = "E6EFED"
 BG_0 = RGBColor(0xED, 0xF3, 0xF2)
@@ -52,10 +54,10 @@ ACCENT = RGBColor(0x18, 0x5D, 0x78)
 ACCENT_SOFT = RGBColor(0xDC, 0xE8, 0xEC)
 ACCENT_INK = RGBColor(0xF5, 0xFA, 0xF9)
 
-PLATE_SOLID = RGBColor(0x18, 0x32, 0x3D)
-PLATE_INK = RGBColor(0xEF, 0xF6, 0xF5)
-PLATE_MUTED = RGBColor(0xB8, 0xCE, 0xD4)
-PLATE_DIVIDER = RGBColor(0x31, 0x50, 0x5C)
+PLATE_SOLID = RGBColor(0xDF, 0xE9, 0xE8)
+PLATE_INK = FG_0
+PLATE_MUTED = FG_1
+PLATE_DIVIDER = BORDER_TRAY
 
 WARN_BG = RGBColor(0xEF, 0xE3, 0xD2)
 WARN_FG = RGBColor(0x4F, 0x2E, 0x04)
@@ -65,6 +67,27 @@ FONT_SANS = "DM Sans"
 
 SLIDE_W = 13.333
 SLIDE_H = 7.5
+
+AI_CLICHES = (
+    "krusial",
+    "vital",
+    "holistik",
+    "komprehensif",
+    "menggarisbawahi",
+    "menyoroti",
+    "di era digital",
+    "bukan sekadar",
+    "hadir sebagai",
+    "tak dapat dipungkiri",
+)
+
+
+def fmt_id_num(val: float, decimals: int = 4) -> str:
+    return f"{val:.{decimals}f}".replace(".", ",")
+
+
+def fmt_id_int(val: int) -> str:
+    return f"{val:,}".replace(",", ".")
 
 
 def apply_canvas_gradient(slide: Any) -> None:
@@ -125,7 +148,7 @@ def set_run(
     bold: bool = False,
     italic: bool = False,
     color: RGBColor = FG_0,
-    lang: str = "en-US",
+    lang: str = "id-ID",
 ) -> Any:
     """Configure run text, font, color, and explicit spellcheck language."""
     run.text = text
@@ -223,7 +246,7 @@ def new_slide(
     title: str | None = None,
     subtitle: str | None = None,
     slide_num: int = 1,
-    total_slides: int = 11,
+    total_slides: int = 12,
     *,
     show_footer: bool = True,
 ) -> Any:
@@ -232,26 +255,26 @@ def new_slide(
     apply_canvas_gradient(slide)
 
     if title:
-        tf_t = add_textbox(slide, 0.75, 0.52, 11.83, 0.72)
+        tf_t = add_textbox(slide, 0.75, 0.48, 11.83, 0.68)
         p_t = tf_t.paragraphs[0]
         p_t.line_spacing = 1.12
-        set_run(p_t.add_run(), title, font=FONT_DISPLAY, size=29, bold=True, color=FG_0)
+        set_run(p_t.add_run(), title, font=FONT_DISPLAY, size=27, bold=True, color=FG_0)
 
     if subtitle:
-        tf_s = add_textbox(slide, 0.75, 1.16, 11.4, 0.42)
+        tf_s = add_textbox(slide, 0.75, 1.12, 11.6, 0.42)
         p_s = tf_s.paragraphs[0]
-        set_run(p_s.add_run(), subtitle, font=FONT_SANS, size=14.5, color=FG_2)
+        set_run(p_s.add_run(), subtitle, font=FONT_SANS, size=14.0, color=FG_2)
 
     if show_footer:
         add_hairline(slide, 0.75, 6.92, 11.83, BORDER_DIVIDER, 0.6)
         tf_fl = add_textbox(slide, 0.75, 7.00, 7.5, 0.30)
         p_fl = tf_fl.paragraphs[0]
-        set_run(p_fl.add_run(), "AppSentry, Group 2 LA07", font=FONT_SANS, size=10.5, color=FG_2)
+        set_run(p_fl.add_run(), "AppSentry, Kelompok 2 LA07", font=FONT_SANS, size=10.5, color=FG_2)
 
         tf_fr = add_textbox(slide, 9.50, 7.00, 3.08, 0.30)
         p_fr = tf_fr.paragraphs[0]
         p_fr.alignment = PP_ALIGN.RIGHT
-        set_run(p_fr.add_run(), f"Slide {slide_num} of {total_slides}", font=FONT_SANS, size=10.5, color=FG_2)
+        set_run(p_fr.add_run(), f"Slide {slide_num} dari {total_slides}", font=FONT_SANS, size=10.5, color=FG_2)
 
     return slide
 
@@ -326,26 +349,27 @@ def add_numbered_rows(
     num_color: RGBColor = ACCENT,
     title_color: RGBColor = FG_0,
     body_color: RGBColor = FG_1,
-    body_size: float = 15.0,
+    head_size: float = 16.0,
+    body_size: float = 14.5,
 ) -> None:
     """Render clean numbered rows separated by subtle horizontal hairlines."""
     for idx, (head, desc) in enumerate(items):
         y = top + idx * row_height
-        tf_n = add_textbox(slide, left, y + 0.02, 0.42, 0.42)
+        tf_n = add_textbox(slide, left, y + 0.02, 0.40, 0.40)
         p_n = tf_n.paragraphs[0]
-        set_run(p_n.add_run(), f"{idx + 1}", font=FONT_SANS, size=18, bold=True, color=num_color)
+        set_run(p_n.add_run(), f"{idx + 1}", font=FONT_SANS, size=17.5, bold=True, color=num_color)
 
-        tf_b = add_textbox(slide, left + 0.44, y, width - 0.44, row_height - 0.14)
+        tf_b = add_textbox(slide, left + 0.42, y, width - 0.42, row_height - 0.12)
         p_h = tf_b.paragraphs[0]
         p_h.space_after = Pt(3)
-        set_run(p_h.add_run(), head, font=FONT_SANS, size=16.5, bold=True, color=title_color)
+        set_run(p_h.add_run(), head, font=FONT_SANS, size=head_size, bold=True, color=title_color)
 
         p_d = tf_b.add_paragraph()
         p_d.line_spacing = 1.22
         set_run(p_d.add_run(), desc, font=FONT_SANS, size=body_size, color=body_color)
 
         if idx < len(items) - 1:
-            add_hairline(slide, left, y + row_height - 0.11, width, divider_color, 0.6)
+            add_hairline(slide, left, y + row_height - 0.10, width, divider_color, 0.6)
 
 
 def set_cell_borders_horizontal(cell: Any, top_hex: str | None, bottom_hex: str | None, sz_emu: int = 9525) -> None:
@@ -375,6 +399,9 @@ def build_deck() -> None:
     eval_data = json.loads(EVAL_PATH.read_text(encoding="utf-8"))
     meta_data = json.loads(META_PATH.read_text(encoding="utf-8"))
     split_data = json.loads(SPLIT_PATH.read_text(encoding="utf-8"))
+    benign_data = json.loads(BENIGN_PATH.read_text(encoding="utf-8")) if BENIGN_PATH.exists() else None
+    study_data = json.loads(STUDY_PATH.read_text(encoding="utf-8")) if STUDY_PATH.exists() else None
+
     m_by_name = {item["model"]: item for item in eval_data["models"]}
     lgb = m_by_name["LightGBM (AppSentry 500K)"]
     lgb_cm = lgb["confusion_matrix"]
@@ -383,14 +410,13 @@ def build_deck() -> None:
     prs = Presentation()
     prs.slide_width = Inches(SLIDE_W)
     prs.slide_height = Inches(SLIDE_H)
-    total = 11
+    total = 12
 
     # ------------------------------------------------------------------
     # Slide 1: Blueprint 1 - Open Horizon Cover
     # ------------------------------------------------------------------
     s1 = new_slide(prs, slide_num=1, total_slides=total, show_footer=False)
 
-    # Subtle sea-glass concentric orbital cushion in upper right
     orb_outer = s1.shapes.add_shape(MSO_SHAPE.OVAL, Inches(9.35), Inches(-1.15), Inches(5.15), Inches(5.15))
     orb_outer.fill.solid()
     orb_outer.fill.fore_color.rgb = BG_1
@@ -406,40 +432,40 @@ def build_deck() -> None:
 
     s1.shapes.add_picture(transparent_binus_logo(), Inches(0.85), Inches(0.72), width=Inches(1.55))
 
-    tf_title = add_textbox(s1, 0.85, 2.25, 10.6, 1.95)
+    tf_title = add_textbox(s1, 0.85, 2.20, 10.7, 1.95)
     p_t = tf_title.paragraphs[0]
     p_t.line_spacing = 1.12
     set_run(
         p_t.add_run(),
-        "AppSentry: Offline PE malware risk scanner with Indonesian explanations",
+        "AppSentry: Pemindai risiko malware PE luring dengan penjelasan Bahasa Indonesia",
         font=FONT_DISPLAY,
-        size=42,
+        size=40,
         bold=True,
         color=FG_0,
     )
 
-    tf_sub = add_textbox(s1, 0.85, 4.30, 8.9, 0.90)
+    tf_sub = add_textbox(s1, 0.85, 4.28, 9.2, 0.85)
     p_sub = tf_sub.paragraphs[0]
     p_sub.line_spacing = 1.28
     set_run(
         p_sub.add_run(),
-        "Protecting Indonesian SMEs from unverified Windows installers without cloud uploads or security jargon.",
+        "Membantu UMKM Indonesia memeriksa berkas installer Windows secara lokal tanpa unggahan cloud atau istilah keamanan teknis.",
         font=FONT_SANS,
-        size=19,
+        size=18.5,
         color=FG_2,
     )
 
     add_hairline(s1, 0.85, 5.45, 11.63, BORDER_TRAY, 0.8)
 
     meta_cols = [
-        ("Program and SDG", "PKM-KC Karsa Cipta\nSDG 9, SME tech adoption (AoL v)", 0.85, 3.1),
+        ("Skema dan SDG", "PKM-KC Karsa Cipta\nSDG 9, Adopsi teknologi UMKM (AoL v)", 0.85, 3.3),
         (
-            "Group 2, Class LA07",
+            "Kelompok 2, Kelas LA07",
             "Timothy S. Darmawan (2902578396)\nNathan J. A. Kurniawan (2902558021)\nCornelius N. Bedu (2902594033)",
             4.35,
             4.8,
         ),
-        ("Course and Session", "Artificial Intelligence\nBINUS University, Slide 1 of 11", 9.65, 2.83),
+        ("Mata Kuliah", "Artificial Intelligence (COMP6065001)\nUniversitas Bina Nusantara, Slide 1 dari 12", 9.45, 3.03),
     ]
     for label, val, left, w in meta_cols:
         tf_m = add_textbox(s1, left, 5.65, w, 1.35)
@@ -451,12 +477,12 @@ def build_deck() -> None:
         set_run(pm1.add_run(), val, font=FONT_SANS, size=13, color=FG_1)
 
     # ------------------------------------------------------------------
-    # Slide 2: Blueprint 2 - Asymmetric 62/38 Split + Rounded Polarity Plate
+    # Slide 2: Latar Belakang (Blueprint 2)
     # ------------------------------------------------------------------
     s2 = new_slide(
         prs,
-        "Indonesian SMEs face malware exposure without local guardrails",
-        "Small enterprises install third-party Windows tools directly without IT teams or private scanning.",
+        "Latar belakang: risiko malware bagi UMKM Indonesia",
+        "Usaha kecil memasang perangkat lunak pihak ketiga tanpa tim IT khusus atau pemindai yang menjaga privasi.",
         slide_num=2,
         total_slides=total,
     )
@@ -469,34 +495,33 @@ def build_deck() -> None:
         1.52,
         [
             (
-                "Zero dedicated IT security staff",
-                "SMEs install Windows POS, accounting, and tax tools straight from third-party sites (OECD, 2021).",
+                "Tanpa tim keamanan IT khusus",
+                "UMKM memasang aplikasi kasir, akuntansi, dan pajak langsung dari situs pihak ketiga karena keterbatasan biaya keamanan (OECD, 2021).",
             ),
             (
-                "Cloud scanners risk business privacy",
-                "Uploading proprietary installers to external services can expose sensitive company files.",
+                "Pemindai cloud berisiko membocorkan data",
+                "Mengunggah installer internal ke layanan publik seperti VirusTotal berisiko membuka konfigurasi dan aset usaha ke server luar.",
             ),
             (
-                "Opaque English security alerts",
-                "Raw antivirus detection ratios give non-technical owners no clear Bahasa Indonesia next step.",
+                "Peringatan antivirus sulit dipahami",
+                "Keluaran pemindai konvensional dipenuhi istilah teknis berbahasa Inggris sehingga pengguna nonteknis tidak tahu langkah aman berikutnya.",
             ),
         ],
-        body_size=14.5,
+        body_size=14.0,
     )
 
-    # Right 38%: Top Polarity Plate + Bottom Recessed Well
-    add_rounded_card(s2, 8.28, 1.72, 4.30, 2.52, fill=PLATE_SOLID, border=None, radius_in=0.17, shadow=True)
+    add_rounded_card(s2, 8.28, 1.72, 4.30, 2.52, fill=PLATE_SOLID, border=BORDER_TRAY, radius_in=0.17, shadow=True)
     tf_p2 = add_textbox(s2, 8.60, 2.00, 3.66, 2.00)
     p2_0 = tf_p2.paragraphs[0]
     p2_0.space_after = Pt(6)
-    set_run(p2_0.add_run(), "SDG 9", font=FONT_DISPLAY, size=36, bold=True, color=PLATE_INK)
+    set_run(p2_0.add_run(), "330,5 juta", font=FONT_DISPLAY, size=34, bold=True, color=ACCENT)
     p2_1 = tf_p2.add_paragraph()
     p2_1.line_spacing = 1.25
     set_run(
         p2_1.add_run(),
-        "Overcoming SME technology adoption barriers (AoL Problem v) amid 330.5M cyber anomalies in 2024 (BSSN, 2025).",
+        "Anomali trafik siber di Indonesia sepanjang 2024, termasuk 514.508 aktivitas ransomware dan 26,7 juta phishing (BSSN, 2025).",
         font=FONT_SANS,
-        size=14.5,
+        size=14.0,
         color=PLATE_MUTED,
     )
 
@@ -504,165 +529,286 @@ def build_deck() -> None:
     tf_w2 = add_textbox(s2, 8.60, 4.72, 3.66, 1.72)
     pw2_0 = tf_w2.paragraphs[0]
     pw2_0.space_after = Pt(6)
-    set_run(pw2_0.add_run(), "100% offline", font=FONT_DISPLAY, size=30, bold=True, color=ACCENT)
+    set_run(pw2_0.add_run(), "SDG 9 (Poin v)", font=FONT_DISPLAY, size=28, bold=True, color=FG_0)
     pw2_1 = tf_w2.add_paragraph()
     pw2_1.line_spacing = 1.25
     set_run(
         pw2_1.add_run(),
-        "Zero network calls, zero file execution, and local TreeSHAP guidance in plain Bahasa Indonesia.",
+        "Mengatasi hambatan adopsi teknologi pada UMKM dengan pemindai pra-instalasi 100% luring dan gratis.",
         font=FONT_SANS,
-        size=14.5,
+        size=14.0,
         color=FG_1,
     )
 
     # ------------------------------------------------------------------
-    # Slide 3: Blueprint 4 - Stage Flow Plate inside Concentric Tray
+    # Slide 3: Rumusan Masalah dan Tujuan (Balanced 2-Column)
     # ------------------------------------------------------------------
     s3 = new_slide(
         prs,
-        "Turning Windows PE binaries into Indonesian guidance",
-        "Three isolated stages move from raw .exe or .dll validation to plain-language recommendations.",
+        "Rumusan masalah dan tujuan proyek AppSentry",
+        "Menjawab akurasi klasifikasi temporal, keunggulan LightGBM, dan keterpahaman laporan Bahasa Indonesia.",
         slide_num=3,
         total_slides=total,
     )
-    add_rounded_card(s3, 0.75, 1.72, 11.83, 3.85, fill=BG_1, border=BORDER_TRAY, radius_in=0.25, shadow=False)
+    add_rounded_card(s3, 0.75, 1.72, 5.75, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    tf_rm_h = add_textbox(s3, 1.08, 1.98, 5.10, 0.40)
+    set_run(tf_rm_h.paragraphs[0].add_run(), "Rumusan masalah", font=FONT_DISPLAY, size=21, bold=True, color=FG_0)
+    add_numbered_rows(
+        s3,
+        1.08,
+        2.50,
+        5.10,
+        1.32,
+        [
+            ("Akurasi klasifikasi statis", "Seberapa baik model machine learning membedakan berkas PE aman dan berbahaya dari 2.568 fitur statis?"),
+            ("Keunggulan temporal split", "Apakah LightGBM mengungguli baseline aturan, Logistic Regression, dan Random Forest tanpa kebocoran data?"),
+            ("Keterpahaman pengguna UMKM", "Apakah ringkasan TreeSHAP berbahasa Indonesia membantu pengguna nonteknis dibanding metrik teknis mentah?"),
+        ],
+        head_size=15.0,
+        body_size=13.5,
+    )
+
+    add_rounded_card(s3, 6.83, 1.72, 5.75, 4.92, fill=PLATE_SOLID, border=BORDER_TRAY, radius_in=0.17)
+    tf_tj_h = add_textbox(s3, 7.16, 1.98, 5.10, 0.40)
+    set_run(tf_tj_h.paragraphs[0].add_run(), "Tujuan proyek", font=FONT_DISPLAY, size=21, bold=True, color=PLATE_INK)
+    add_numbered_rows(
+        s3,
+        7.16,
+        2.50,
+        5.10,
+        1.32,
+        [
+            ("Pipeline isolasi lokal", "Membangun ekstraktor thrember v3 dalam subprocess terpisah dengan batas 50 MB dan 25 detik."),
+            ("Model LightGBM dari awal", "Melatih model pada 500.000 sampel EMBER2024 di bawah 15 MB dengan akurasi minimal 85%."),
+            ("Aplikasi MVP dan laporan", "Menyediakan antarmuka Streamlit Bahasa Indonesia, Safe Demo Mode, ekspor HTML/PDF, dan dokumen AoL."),
+        ],
+        divider_color=PLATE_DIVIDER,
+        num_color=ACCENT,
+        title_color=PLATE_INK,
+        body_color=PLATE_MUTED,
+        head_size=15.0,
+        body_size=13.5,
+    )
+
+    # ------------------------------------------------------------------
+    # Slide 4: Solusi yang Ditawarkan (Blueprint 4)
+    # ------------------------------------------------------------------
+    s4 = new_slide(
+        prs,
+        "Solusi yang ditawarkan: pemindai PE luring dalam tiga tahap terisolasi",
+        "Jalur tengah antara pemindai cloud yang berisiko bocor dan antivirus teknis yang sulit dipahami.",
+        slide_num=4,
+        total_slides=total,
+    )
+    add_rounded_card(s4, 0.75, 1.72, 11.83, 3.85, fill=BG_1, border=BORDER_TRAY, radius_in=0.25, shadow=False)
 
     stage_cards = [
         (
             "1",
-            "Validate and isolate",
-            "Verify .exe or .dll extensions, MZ/PE headers, and 50 MB size cap inside a 25-second subprocess worker so malformed files cannot crash the host UI.",
+            "Validasi dan isolasi",
+            "Memeriksa ekstensi .exe atau .dll, header MZ/PE, dan batas 50 MB di dalam worker subprocess berdurasi maksimal 25 detik dengan soket jaringan diblokir.",
         ),
         (
             "2",
-            "Extract 2,568 static features",
-            "Compute exact EMBER2024 thrember v3 static vectors across 12 semantic PE feature groups without ever executing the uploaded binary.",
+            "Ekstraksi 2.568 fitur statis",
+            "Menghitung vektor fitur EMBER2024 thrember v3 di 12 grup semantik tanpa pernah mengeksekusi berkas, lalu langsung menghapus salinan sementara.",
         ),
         (
             "3",
-            "Score and explain locally",
-            "LightGBM scores calibrated risk (Low, Medium, High), while TreeSHAP and factual PE evidence map deterministically to Indonesian actions.",
+            "Skor dan penjelasan lokal",
+            "LightGBM memetakan probabilitas ke Risiko Rendah, Sedang, atau Tinggi, lalu TreeSHAP dan fakta parser PE dirangkum ke Bahasa Indonesia.",
         ),
     ]
     for i, (num, head, desc) in enumerate(stage_cards):
         cx = 0.97 + i * 3.84
-        add_rounded_card(s3, cx, 1.94, 3.68, 3.41, fill=BG_ELEVATED, radius_in=0.17)
-        tf_c = add_textbox(s3, cx + 0.28, 2.20, 3.12, 2.95)
+        add_rounded_card(s4, cx, 1.94, 3.68, 3.41, fill=BG_ELEVATED, radius_in=0.17)
+        tf_c = add_textbox(s4, cx + 0.28, 2.20, 3.12, 2.95)
         pc0 = tf_c.paragraphs[0]
         pc0.space_after = Pt(10)
-        set_run(pc0.add_run(), f"Step {num}", font=FONT_SANS, size=13, bold=True, color=ACCENT)
+        set_run(pc0.add_run(), f"Tahap {num}", font=FONT_SANS, size=13, bold=True, color=ACCENT)
         pc1 = tf_c.add_paragraph()
         pc1.space_after = Pt(10)
-        set_run(pc1.add_run(), head, font=FONT_DISPLAY, size=21, bold=True, color=FG_0)
+        set_run(pc1.add_run(), head, font=FONT_DISPLAY, size=20.5, bold=True, color=FG_0)
         pc2 = tf_c.add_paragraph()
         pc2.line_spacing = 1.28
-        set_run(pc2.add_run(), desc, font=FONT_SANS, size=14.5, color=FG_1)
+        set_run(pc2.add_run(), desc, font=FONT_SANS, size=14.0, color=FG_1)
 
-    add_rounded_card(s3, 0.75, 5.76, 11.83, 0.88, fill=BG_WELL, border=BORDER_TRAY, radius_in=0.13, shadow=False)
+    add_rounded_card(s4, 0.75, 5.76, 11.83, 0.88, fill=BG_WELL, border=BORDER_TRAY, radius_in=0.13, shadow=False)
     guarantees = [
-        ("Subprocess timeout", "25 seconds max"),
-        ("Upload ceiling", "50 MB per PE file"),
-        ("External LLM APIs", "Zero (deterministic)"),
+        ("Batas waktu worker", "Maksimal 25 detik"),
+        ("Batas unggahan", "50 MB per berkas PE"),
+        ("API LLM eksternal", "Nol (100% deterministik)"),
     ]
     for i, (g_k, g_v) in enumerate(guarantees):
         gx = 1.05 + i * 3.92
-        tf_g = add_textbox(s3, gx, 5.93, 3.55, 0.56)
+        tf_g = add_textbox(s4, gx, 5.93, 3.55, 0.56)
         pg0 = tf_g.paragraphs[0]
         set_run(pg0.add_run(), f"{g_k}: ", font=FONT_SANS, size=13.5, color=FG_2)
         set_run(pg0.add_run(), g_v, font=FONT_SANS, size=14, bold=True, color=FG_0)
 
     # ------------------------------------------------------------------
-    # Slide 4: Blueprint 4 Variant - Chronological Split Band + Proof Card
+    # Slide 5: Keterbaruan (Novelty) Proyek (Blueprint 3 + Bottom Pillar Strip)
     # ------------------------------------------------------------------
-    s4 = new_slide(
+    s5 = new_slide(
         prs,
-        "Chronological EMBER2024 split prevents temporal data leakage",
-        "All training, validation, and testing partitions follow strict first-seen week order.",
-        slide_num=4,
+        "Keterbaruan proyek dibanding pemindai keamanan yang ada",
+        "Menggabungkan privasi lokal, model LightGBM EMBER2024 dari awal, dan penjelasan Bahasa Indonesia tanpa LLM.",
+        slide_num=5,
         total_slides=total,
     )
-    add_rounded_card(s4, 0.75, 1.72, 11.83, 2.65, fill=BG_1, border=BORDER_TRAY, radius_in=0.25, shadow=False)
+    add_rounded_card(s5, 0.75, 1.72, 11.83, 3.42, fill=BG_ELEVATED, radius_in=0.17)
+
+    rows_nov = [
+        ["Pendekatan", "Privasi Luring", "Fokus Windows PE", "Penjelasan Bahasa Indonesia", "Tanpa API LLM"],
+        ["VirusTotal (Cloud)", "Tidak (Unggah luar)", "Ya (.exe/.dll)", "Tidak (Skor vendor)", "Ya"],
+        ["Antivirus Umum", "Ya (Lokal)", "Ya", "Terbatas (Istilah teknis)", "Ya"],
+        ["MobSF", "Ya (Lokal)", "Tidak (Android/iOS)", "Tidak (Inggris)", "Ya"],
+        ["Model Riset EMBER", "Variatif", "Ya", "Tidak (Probabilitas saja)", "Ya"],
+        ["AppSentry (Kelompok 2)", "Ya (100% Luring)", "Ya (.exe dan .dll)", "Ya (TreeSHAP + Bukti PE)", "Ya (Deterministik)"],
+    ]
+    tbl_nov_shp = s5.shapes.add_table(len(rows_nov), 5, Inches(1.05), Inches(1.88), Inches(11.23), Inches(3.08))
+    tbl_nov = tbl_nov_shp.table
+    nov_w = [2.65, 2.05, 2.05, 2.55, 1.93]
+    for j, w in enumerate(nov_w):
+        tbl_nov.columns[j].width = Inches(w)
+
+    for r_idx, row_vals in enumerate(rows_nov):
+        is_hdr = r_idx == 0
+        is_best = r_idx == len(rows_nov) - 1
+        for c_idx, val in enumerate(row_vals):
+            cell = tbl_nov.cell(r_idx, c_idx)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = ACCENT_SOFT if is_best else BG_ELEVATED
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            cell.margin_left = Inches(0.10)
+            cell.margin_right = Inches(0.10)
+            cell.margin_top = Inches(0.05)
+            cell.margin_bottom = Inches(0.05)
+
+            if is_hdr:
+                set_cell_borders_horizontal(cell, None, "C9D7D5", sz_emu=12700)
+            elif is_best:
+                set_cell_borders_horizontal(cell, "B6CED6", "185D78", sz_emu=12700)
+            else:
+                set_cell_borders_horizontal(cell, None, "D5E1DF", sz_emu=9525)
+
+            p = cell.text_frame.paragraphs[0]
+            p.alignment = PP_ALIGN.LEFT
+            color = ACCENT if (is_best and c_idx > 0) else (FG_0 if is_best else (FG_2 if is_hdr else FG_1))
+            set_run(p.add_run(), val, font=FONT_SANS, size=13.0 if is_hdr else 13.5, bold=(is_hdr or is_best), color=color)
+
+    add_rounded_card(s5, 0.75, 5.34, 11.83, 1.30, fill=PLATE_SOLID, border=BORDER_TRAY, radius_in=0.17, shadow=False)
+    nov_pillars = [
+        ("Tanpa API LLM", "Narasi TreeSHAP 12 grup dirangkai secara deterministik tanpa halusinasi atau internet."),
+        ("Kalibrasi 3 tingkat", "Zona Risiko Sedang (0,45 sampai 0,50) mencegah salah blokir utilitas UMKM tanpa sertifikat."),
+        ("Safe Demo Mode", "Menguji 3 vektor asli EMBER2024 di antarmuka tanpa menyimpan biner malware di repositori."),
+    ]
+    for i, (nh, nd) in enumerate(nov_pillars):
+        nx = 1.05 + i * 3.88
+        tf_np = add_textbox(s5, nx, 5.50, 3.55, 0.98)
+        pnp0 = tf_np.paragraphs[0]
+        pnp0.space_after = Pt(2)
+        set_run(pnp0.add_run(), nh, font=FONT_SANS, size=13.5, bold=True, color=ACCENT)
+        pnp1 = tf_np.add_paragraph()
+        pnp1.line_spacing = 1.18
+        set_run(pnp1.add_run(), nd, font=FONT_SANS, size=12.0, color=PLATE_MUTED)
+
+    # ------------------------------------------------------------------
+    # Slide 6: Metodologi dan Pelaksanaan (Blueprint 4 Variant)
+    # ------------------------------------------------------------------
+    s6 = new_slide(
+        prs,
+        "Metodologi: alur 7 tahap ICM dan partisi temporal EMBER2024",
+        "Pemisahan data mengikuti urutan minggu kemunculan pertama agar tidak ada kebocoran data.",
+        slide_num=6,
+        total_slides=total,
+    )
+    add_rounded_card(s6, 0.75, 1.72, 11.83, 2.65, fill=BG_1, border=BORDER_TRAY, radius_in=0.25, shadow=False)
 
     splits = [
-        (f"{split_data['train_count']:,}", "Training set", "Weeks 1 to 44 (45.45% malware)", False),
-        (f"{split_data['val_count']:,}", "Validation and calibration", "Weeks 45 to 52 (45.37% malware)", False),
-        (f"{split_data['test_count']:,}", "Untouched future test", "Weeks 53 to 64 (42.64% malware)", True),
+        (fmt_id_int(split_data["train_count"]), "Partisi latih (Train)", "Minggu 1 sampai 44 (45,45% malware)", False),
+        (fmt_id_int(split_data["val_count"]), "Validasi dan kalibrasi", "Minggu 45 sampai 52 (45,37% malware)", False),
+        (fmt_id_int(split_data["test_count"]), "Uji masa depan (Test)", "Minggu 53 sampai 64 (42,64% malware)", True),
     ]
     for i, (val, title_s, sub_s, is_plate) in enumerate(splits):
         sx = 0.97 + i * 3.84
         add_rounded_card(
-            s4,
+            s6,
             sx,
             1.94,
             3.68,
             2.21,
             fill=PLATE_SOLID if is_plate else BG_ELEVATED,
-            border=None if is_plate else BORDER_WHISPER,
+            border=BORDER_TRAY if is_plate else BORDER_WHISPER,
             radius_in=0.17,
         )
-        tf_sp = add_textbox(s4, sx + 0.28, 2.22, 3.12, 1.70)
+        tf_sp = add_textbox(s6, sx + 0.28, 2.22, 3.12, 1.70)
         ps0 = tf_sp.paragraphs[0]
         ps0.space_after = Pt(6)
-        set_run(ps0.add_run(), val, font=FONT_DISPLAY, size=34, bold=True, color=PLATE_INK if is_plate else ACCENT)
+        set_run(ps0.add_run(), val, font=FONT_DISPLAY, size=32, bold=True, color=ACCENT)
         ps1 = tf_sp.add_paragraph()
         ps1.space_after = Pt(4)
-        set_run(ps1.add_run(), title_s, font=FONT_SANS, size=16, bold=True, color=PLATE_INK if is_plate else FG_0)
+        set_run(ps1.add_run(), title_s, font=FONT_SANS, size=15.5, bold=True, color=FG_0)
         ps2 = tf_sp.add_paragraph()
-        set_run(ps2.add_run(), sub_s, font=FONT_SANS, size=13.5, color=PLATE_MUTED if is_plate else FG_2)
+        set_run(ps2.add_run(), sub_s, font=FONT_SANS, size=13.5, color=FG_1 if is_plate else FG_2)
 
-    add_rounded_card(s4, 0.75, 4.58, 11.83, 2.06, fill=BG_ELEVATED, radius_in=0.17)
+    add_rounded_card(s6, 0.75, 4.58, 11.83, 2.06, fill=BG_ELEVATED, radius_in=0.17)
     proofs = [
-        ("Zero SHA-256 overlap", "Verified 0% hash duplication across train, validation, and future test partitions."),
-        ("Bit-exact extractor parity", "Local Python thrember v3 extractor matches Colab Ultra training vectors across all 2,568 dimensions."),
-        ("Evasive stress test", f"Evaluated separately on {split_data['challenge_count']:,} packed and obfuscated Challenge Set binaries."),
+        ("0% duplikasi SHA-256", "Terverifikasi tidak ada irisan hash antara partisi latih, validasi, uji temporal, dan Challenge Set."),
+        ("Pelatihan mandiri Colab Ultra", f"Seluruh model dilatih dari awal (early stopping iterasi {meta_data['best_iteration']}), tanpa unduh bobot siap pakai."),
+        ("Kalibrasi ambang validasi", f"Ambang < {fmt_id_num(meta_data['thresholds']['low_max'], 2)} (Rendah), {fmt_id_num(meta_data['thresholds']['low_max'], 2)} sampai < {fmt_id_num(meta_data['thresholds']['high_min'], 2)} (Sedang), dan >= {fmt_id_num(meta_data['thresholds']['high_min'], 2)} (Tinggi)."),
     ]
     for i, (p_head, p_desc) in enumerate(proofs):
         px = 1.05 + i * 3.88
-        tf_pr = add_textbox(s4, px, 4.86, 3.55, 1.55)
+        tf_pr = add_textbox(s6, px, 4.86, 3.55, 1.55)
         pp0 = tf_pr.paragraphs[0]
         pp0.space_after = Pt(8)
-        set_run(pp0.add_run(), p_head, font=FONT_SANS, size=16, bold=True, color=FG_0)
+        set_run(pp0.add_run(), p_head, font=FONT_SANS, size=15.5, bold=True, color=FG_0)
         pp1 = tf_pr.add_paragraph()
         pp1.line_spacing = 1.25
-        set_run(pp1.add_run(), p_desc, font=FONT_SANS, size=14, color=FG_1)
+        set_run(pp1.add_run(), p_desc, font=FONT_SANS, size=13.5, color=FG_1)
 
     # ------------------------------------------------------------------
-    # Slide 5: Blueprint 3 - Clean Comparison Table
+    # Slide 7: Hasil Eksperimen - Perbandingan 5 Model (Blueprint 3)
     # ------------------------------------------------------------------
-    s5 = new_slide(
+    s7 = new_slide(
         prs,
-        "LightGBM 500K reaches 97.77% accuracy in a 12.07 MB artifact",
-        "Evaluated once on 150,000 untouched EMBER2024 temporal test samples (Weeks 53 to 64).",
-        slide_num=5,
+        "Hasil eksperimen: LightGBM 500K meraih akurasi 97,77%",
+        "Dievaluasi satu kali pada 150.000 sampel uji masa depan EMBER2024 (Minggu 53 sampai 64) dengan artefak 12,07 MB.",
+        slide_num=7,
         total_slides=total,
     )
-    add_rounded_card(s5, 0.75, 1.72, 11.83, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    add_rounded_card(s7, 0.75, 1.72, 11.83, 4.92, fill=BG_ELEVATED, radius_in=0.17)
 
-    rows_s5 = [
-        ["Model", "Accuracy", "Precision", "Recall", "ROC-AUC", "FPR", "Size"],
-        ["Rule Heuristic (Baseline)", "58.68%", "50.83%", "94.88%", "0.7857", "68.24%", "0.01 MB"],
-        ["Logistic Regression", "84.14%", "96.78%", "64.98%", "0.9585", "1.61%", "0.07 MB"],
-        ["Random Forest (50K)", "95.82%", "96.63%", "93.46%", "0.9931", "2.42%", "22.58 MB"],
-        ["LightGBM Stage A (50K)", "96.26%", "96.83%", "94.31%", "0.9947", "2.29%", "3.24 MB"],
-        [
-            "LightGBM AppSentry (500K)",
-            f"{lgb['accuracy'] * 100:.2f}%",
-            f"{lgb['precision_malicious'] * 100:.2f}%",
-            f"{lgb['recall_malicious'] * 100:.2f}%",
-            f"{lgb['roc_auc']:.4f}",
-            f"{lgb['fpr'] * 100:.2f}%",
-            f"{lgb['model_size_mb']:.2f} MB",
-        ],
+    model_order = [
+        ("Rule Heuristic (Baseline)", "Rule Heuristic", False),
+        ("Logistic Regression", "Logistic Regression", False),
+        ("Random Forest (50K)", "Random Forest", False),
+        ("LightGBM Stage A (50K)", "LightGBM (Stage A 50K)", False),
+        ("LightGBM AppSentry (500K)", "LightGBM (AppSentry 500K)", True),
     ]
-    tbl_shape = s5.shapes.add_table(len(rows_s5), 7, Inches(1.05), Inches(1.98), Inches(11.23), Inches(4.40))
+    rows_s7: list[list[str]] = [["Model", "Akurasi", "Precision", "Recall", "ROC-AUC", "FPR", "Ukuran"]]
+    for lbl, key, _ in model_order:
+        rm = m_by_name[key]
+        rows_s7.append([
+            lbl,
+            fmt_id_num(rm["accuracy"] * 100, 2) + "%",
+            fmt_id_num(rm["precision_malicious"] * 100, 2) + "%",
+            fmt_id_num(rm["recall_malicious"] * 100, 2) + "%",
+            fmt_id_num(rm["roc_auc"], 4),
+            fmt_id_num(rm["fpr"] * 100, 2) + "%",
+            fmt_id_num(rm["model_size_mb"], 2) + " MB",
+        ])
+
+    tbl_shape = s7.shapes.add_table(len(rows_s7), 7, Inches(1.05), Inches(1.98), Inches(11.23), Inches(4.40))
     tbl = tbl_shape.table
     col_w = [3.55, 1.28, 1.28, 1.24, 1.32, 1.22, 1.34]
     for j, w in enumerate(col_w):
         tbl.columns[j].width = Inches(w)
 
-    for r_idx, row_vals in enumerate(rows_s5):
+    for r_idx, row_vals in enumerate(rows_s7):
         is_hdr = r_idx == 0
-        is_best = r_idx == len(rows_s5) - 1
+        is_best = r_idx == len(rows_s7) - 1
         for c_idx, val in enumerate(row_vals):
             cell = tbl.cell(r_idx, c_idx)
             cell.fill.solid()
@@ -687,61 +833,61 @@ def build_deck() -> None:
                 p.add_run(),
                 val,
                 font=FONT_SANS,
-                size=14 if is_hdr else 15.5,
+                size=14 if is_hdr else 15.0,
                 bold=(is_hdr or is_best),
                 color=color,
             )
 
     # ------------------------------------------------------------------
-    # Slide 6: Blueprint 5 Variant - ROC Curve + Native High-Contrast Confusion Matrix
+    # Slide 8: Hasil Eksperimen - Kurva ROC & Confusion Matrix (Blueprint 5)
     # ------------------------------------------------------------------
-    s6 = new_slide(
+    s8 = new_slide(
         prs,
-        "Strong class separation with a 1.13% false positive rate",
-        "ROC discrimination (0.9976 AUC) paired with exact 150,000-sample confusion counts.",
-        slide_num=6,
+        "Pemisahan kelas kuat dengan tingkat positif palsu 1,13%",
+        "Diskriminasi ROC-AUC 0,9976 berpasangan dengan jumlah prediksi tepat pada 150.000 sampel uji.",
+        slide_num=8,
         total_slides=total,
     )
-    add_rounded_card(s6, 0.75, 1.72, 6.45, 4.92, fill=BG_ELEVATED, radius_in=0.17)
-    s6.shapes.add_picture(
+    add_rounded_card(s8, 0.75, 1.72, 6.45, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    s8.shapes.add_picture(
         tint_plot_background(PLOTS_DIR / "roc_curves.png"),
         Inches(0.95),
         Inches(1.88),
         width=Inches(6.05),
     )
 
-    add_rounded_card(s6, 7.45, 1.72, 5.13, 4.92, fill=BG_ELEVATED, radius_in=0.17)
-    tf_cm_h = add_textbox(s6, 7.75, 1.96, 4.55, 0.40)
-    set_run(tf_cm_h.paragraphs[0].add_run(), "LightGBM 500K confusion matrix", font=FONT_SANS, size=16.5, bold=True, color=FG_0)
+    add_rounded_card(s8, 7.45, 1.72, 5.13, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    tf_cm_h = add_textbox(s8, 7.75, 1.96, 4.55, 0.40)
+    set_run(tf_cm_h.paragraphs[0].add_run(), "Confusion matrix LightGBM 500K", font=FONT_SANS, size=16.5, bold=True, color=FG_0)
 
-    tf_pred = add_textbox(s6, 8.65, 2.40, 3.55, 0.30)
+    tf_pred = add_textbox(s8, 8.65, 2.40, 3.55, 0.30)
     p_pr = tf_pred.paragraphs[0]
     p_pr.alignment = PP_ALIGN.CENTER
-    set_run(p_pr.add_run(), "Predicted class", font=FONT_SANS, size=12.5, bold=True, color=FG_2)
+    set_run(p_pr.add_run(), "Kelas prediksi", font=FONT_SANS, size=12.5, bold=True, color=FG_2)
 
-    for idx, lbl in enumerate(("Benign", "Malicious")):
-        tf_c_lbl = add_textbox(s6, 8.65 + idx * 1.82, 2.70, 1.72, 0.30)
+    for idx, lbl in enumerate(("Aman", "Berbahaya")):
+        tf_c_lbl = add_textbox(s8, 8.65 + idx * 1.82, 2.70, 1.72, 0.30)
         p_cl = tf_c_lbl.paragraphs[0]
         p_cl.alignment = PP_ALIGN.CENTER
         set_run(p_cl.add_run(), lbl, font=FONT_SANS, size=13, color=FG_1)
 
-    for idx, lbl in enumerate(("Actual\nBenign", "Actual\nMalicious")):
-        tf_r_lbl = add_textbox(s6, 7.68, 3.25 + idx * 1.38, 0.90, 0.90, anchor=MSO_ANCHOR.MIDDLE)
+    for idx, lbl in enumerate(("Aktual\nAman", "Aktual\nBerbahaya")):
+        tf_r_lbl = add_textbox(s8, 7.62, 3.25 + idx * 1.38, 0.96, 0.90, anchor=MSO_ANCHOR.MIDDLE)
         p_rl = tf_r_lbl.paragraphs[0]
         p_rl.alignment = PP_ALIGN.RIGHT
-        set_run(p_rl.add_run(), lbl, font=FONT_SANS, size=12.5, color=FG_1)
+        set_run(p_rl.add_run(), lbl, font=FONT_SANS, size=12.0, color=FG_1)
 
     cm_cells = [
-        (0, 0, f"{lgb_cm['tn']:,}", "True Negative", PLATE_SOLID, PLATE_INK, PLATE_MUTED),
-        (0, 1, f"{lgb_cm['fp']:,}", "False Positive", BG_WELL, FG_0, FG_2),
-        (1, 0, f"{lgb_cm['fn']:,}", "False Negative", BG_WELL, FG_0, FG_2),
-        (1, 1, f"{lgb_cm['tp']:,}", "True Positive", ACCENT, ACCENT_INK, ACCENT_SOFT),
+        (0, 0, fmt_id_int(lgb_cm["tn"]), "True Negative", PLATE_SOLID, FG_0, FG_1),
+        (0, 1, fmt_id_int(lgb_cm["fp"]), "False Positive", BG_WELL, FG_0, FG_2),
+        (1, 0, fmt_id_int(lgb_cm["fn"]), "False Negative", BG_WELL, FG_0, FG_2),
+        (1, 1, fmt_id_int(lgb_cm["tp"]), "True Positive", ACCENT, ACCENT_INK, ACCENT_SOFT),
     ]
     for r_i, c_i, val_s, cap_s, bg_c, val_c, cap_c in cm_cells:
         bx = 8.65 + c_i * 1.82
         by = 3.06 + r_i * 1.38
-        add_rounded_card(s6, bx, by, 1.72, 1.26, fill=bg_c, border=None, radius_in=0.13, shadow=False)
-        tf_cell = add_textbox(s6, bx + 0.10, by + 0.18, 1.52, 0.92, anchor=MSO_ANCHOR.MIDDLE)
+        add_rounded_card(s8, bx, by, 1.72, 1.26, fill=bg_c, border=BORDER_TRAY if bg_c == PLATE_SOLID else None, radius_in=0.13, shadow=False)
+        tf_cell = add_textbox(s8, bx + 0.10, by + 0.18, 1.52, 0.92, anchor=MSO_ANCHOR.MIDDLE)
         p_v = tf_cell.paragraphs[0]
         p_v.alignment = PP_ALIGN.CENTER
         p_v.space_after = Pt(2)
@@ -750,307 +896,280 @@ def build_deck() -> None:
         p_c.alignment = PP_ALIGN.CENTER
         set_run(p_c.add_run(), cap_s, font=FONT_SANS, size=11.5, color=cap_c)
 
-    tf_cm_f = add_textbox(s6, 7.75, 5.92, 4.55, 0.50)
+    tf_cm_f = add_textbox(s8, 7.75, 5.92, 4.55, 0.50)
     p_cf = tf_cm_f.paragraphs[0]
     p_cf.line_spacing = 1.2
     set_run(
         p_cf.add_run(),
-        f"PR-AUC {lgb['pr_auc']:.4f}, FNR {lgb['fnr'] * 100:.2f}%, FPR {lgb['fpr'] * 100:.2f}% across 150,000 samples.",
+        f"PR-AUC {fmt_id_num(lgb['pr_auc'], 4)}, FNR {fmt_id_num(lgb['fnr'] * 100, 2)}%, FPR {fmt_id_num(lgb['fpr'] * 100, 2)}% di 150.000 sampel.",
         font=FONT_SANS,
-        size=13,
+        size=12.5,
         color=FG_2,
     )
 
     # ------------------------------------------------------------------
-    # Slide 7: Blueprint 5 - 60/38 Evidence Chart + Takeaway Stack
+    # Slide 9: Hasil Eksperimen - Uji Ablasi & TreeSHAP (Blueprint 5)
     # ------------------------------------------------------------------
-    s7 = new_slide(
+    s9 = new_slide(
         prs,
-        "PE section structure and Windows API imports drive predictions",
-        "Zero-masking ablation confirms which static signals carry final classification accuracy.",
-        slide_num=7,
+        "Struktur section PE dan impor API Windows menentukan prediksi",
+        "Uji ablasi zero-masking memastikan kelompok sinyal statis mana yang paling menjaga akurasi.",
+        slide_num=9,
         total_slides=total,
     )
-    add_rounded_card(s7, 0.75, 1.72, 7.10, 4.92, fill=BG_ELEVATED, radius_in=0.17)
-    s7.shapes.add_picture(
+    add_rounded_card(s9, 0.75, 1.72, 7.10, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    s9.shapes.add_picture(
         tint_plot_background(PLOTS_DIR / "shap_group_importance.png"),
         Inches(0.95),
         Inches(2.00),
         width=Inches(6.70),
     )
 
-    add_rounded_card(s7, 8.10, 1.72, 4.48, 1.58, fill=PLATE_SOLID, border=None, radius_in=0.17)
-    tf_p7 = add_textbox(s7, 8.38, 1.94, 3.92, 1.20)
-    p7_0 = tf_p7.paragraphs[0]
-    p7_0.space_after = Pt(5)
-    set_run(p7_0.add_run(), "Deterministic Bahasa Indonesia", font=FONT_DISPLAY, size=19.5, bold=True, color=PLATE_INK)
-    p7_1 = tf_p7.add_paragraph()
-    p7_1.line_spacing = 1.22
+    add_rounded_card(s9, 8.10, 1.72, 4.48, 1.58, fill=PLATE_SOLID, border=BORDER_TRAY, radius_in=0.17)
+    tf_p9 = add_textbox(s9, 8.38, 1.94, 3.92, 1.20)
+    p9_0 = tf_p9.paragraphs[0]
+    p9_0.space_after = Pt(5)
+    set_run(p9_0.add_run(), "Penjelasan Bahasa Indonesia", font=FONT_DISPLAY, size=19.5, bold=True, color=PLATE_INK)
+    p9_1 = tf_p9.add_paragraph()
+    p9_1.line_spacing = 1.22
     set_run(
-        p7_1.add_run(),
-        "Top 3 TreeSHAP groups combine with factual PE parser evidence to explain risk in plain language.",
+        p9_1.add_run(),
+        "Tiga grup TreeSHAP terbesar digabung dengan bukti parser PE faktual menjadi narasi tindakan yang lugas.",
         font=FONT_SANS,
-        size=13.5,
+        size=13.0,
         color=PLATE_MUTED,
     )
 
-    add_rounded_card(s7, 8.10, 3.50, 4.48, 3.14, fill=BG_ELEVATED, radius_in=0.17)
-    tf_ab_h = add_textbox(s7, 8.38, 3.70, 3.92, 0.34)
-    set_run(tf_ab_h.paragraphs[0].add_run(), "Accuracy drop when group is masked", font=FONT_SANS, size=14, bold=True, color=FG_0)
+    add_rounded_card(s9, 8.10, 3.50, 4.48, 3.14, fill=BG_ELEVATED, radius_in=0.17)
+    tf_ab_h = add_textbox(s9, 8.38, 3.70, 3.92, 0.34)
+    set_run(tf_ab_h.paragraphs[0].add_run(), "Penurunan akurasi saat grup dinihilkan", font=FONT_SANS, size=13.5, bold=True, color=FG_0)
 
     base_acc = lgb["accuracy"]
     ab_rows = [
-        ("Section structure", ablation_map["section"]["accuracy"]),
-        ("Windows API imports", ablation_map["imports"]["accuracy"]),
-        ("Authenticode signature", ablation_map["authenticode"]["accuracy"]),
-        ("PE parser warnings", ablation_map["pefilewarnings"]["accuracy"]),
+        ("Struktur section PE", ablation_map["section"]["accuracy"]),
+        ("Impor API Windows", ablation_map["imports"]["accuracy"]),
+        ("Tanda tangan Authenticode", ablation_map["authenticode"]["accuracy"]),
+        ("Peringatan parser PE", ablation_map["pefilewarnings"]["accuracy"]),
     ]
     for idx, (label_ab, acc_ab) in enumerate(ab_rows):
         ay = 4.14 + idx * 0.60
         drop_pct = (acc_ab - base_acc) * 100
-        tf_al = add_textbox(s7, 8.38, ay, 2.75, 0.42)
-        set_run(tf_al.paragraphs[0].add_run(), label_ab, font=FONT_SANS, size=14, color=FG_1)
+        tf_al = add_textbox(s9, 8.38, ay, 2.85, 0.42)
+        set_run(tf_al.paragraphs[0].add_run(), label_ab, font=FONT_SANS, size=13.5, color=FG_1)
 
-        tf_ar = add_textbox(s7, 11.15, ay, 1.15, 0.42)
+        tf_ar = add_textbox(s9, 11.25, ay, 1.05, 0.42)
         p_ar = tf_ar.paragraphs[0]
         p_ar.alignment = PP_ALIGN.RIGHT
-        set_run(p_ar.add_run(), f"{drop_pct:.2f}%", font=FONT_SANS, size=14.5, bold=True, color=ACCENT)
+        set_run(p_ar.add_run(), f"{fmt_id_num(drop_pct, 2)}%", font=FONT_SANS, size=14.0, bold=True, color=ACCENT)
 
         if idx < len(ab_rows) - 1:
-            add_hairline(s7, 8.38, ay + 0.48, 3.92, BORDER_DIVIDER, 0.6)
+            add_hairline(s9, 8.38, ay + 0.48, 3.92, BORDER_DIVIDER, 0.6)
 
     # ------------------------------------------------------------------
-    # Slide 8: Blueprint 2 Reversed - Left Polarity Plate + Right Guardrails
+    # Slide 10: Hasil Eksperimen - Challenge Set & Batas Statis (Blueprint 2 Reversed)
     # ------------------------------------------------------------------
-    s8 = new_slide(
+    s10 = new_slide(
         prs,
-        "44.21% recall on evasive files defines static analysis limits",
-        "AppSentry reports boundaries honestly and pairs calibrated warnings with host isolation.",
-        slide_num=8,
+        "Recall 44,21% pada sampel evasif menegaskan batas analisis statis",
+        "AppSentry melaporkan keterbatasan secara terbuka dan memadukannya dengan isolasi proses.",
+        slide_num=10,
         total_slides=total,
     )
-    add_rounded_card(s8, 0.75, 1.72, 4.30, 4.92, fill=PLATE_SOLID, border=None, radius_in=0.17)
-    tf_p8_top = add_textbox(s8, 1.08, 2.02, 3.64, 1.95)
-    p8_0 = tf_p8_top.paragraphs[0]
-    p8_0.space_after = Pt(6)
-    set_run(p8_0.add_run(), f"{eval_data['challenge_set']['accuracy'] * 100:.2f}%", font=FONT_DISPLAY, size=42, bold=True, color=PLATE_INK)
-    p8_1 = tf_p8_top.add_paragraph()
-    p8_1.line_spacing = 1.25
+    add_rounded_card(s10, 0.75, 1.72, 4.30, 4.92, fill=PLATE_SOLID, border=BORDER_TRAY, radius_in=0.17)
+    tf_p10_top = add_textbox(s10, 1.08, 2.02, 3.64, 1.95)
+    p10_0 = tf_p10_top.paragraphs[0]
+    p10_0.space_after = Pt(6)
+    set_run(p10_0.add_run(), f"{fmt_id_num(eval_data['challenge_set']['accuracy'] * 100, 2)}%", font=FONT_DISPLAY, size=40, bold=True, color=ACCENT)
+    p10_1 = tf_p10_top.add_paragraph()
+    p10_1.line_spacing = 1.25
     set_run(
-        p8_1.add_run(),
-        f"Recall on {eval_data['challenge_set']['samples']:,} evasive Challenge Set binaries that use aggressive packing.",
+        p10_1.add_run(),
+        f"Recall pada {fmt_id_int(eval_data['challenge_set']['samples'])} biner Challenge Set yang dikemas dan disamarkan agresif.",
         font=FONT_SANS,
-        size=14.5,
+        size=14.0,
         color=PLATE_MUTED,
     )
 
-    add_hairline(s8, 1.08, 4.22, 3.64, PLATE_DIVIDER, 0.8)
+    add_hairline(s10, 1.08, 4.22, 3.64, PLATE_DIVIDER, 0.8)
 
-    tf_p8_bot = add_textbox(s8, 1.08, 4.46, 3.64, 1.85)
-    p8_2 = tf_p8_bot.paragraphs[0]
-    p8_2.space_after = Pt(6)
+    tf_p10_bot = add_textbox(s10, 1.08, 4.46, 3.64, 1.85)
+    p10_2 = tf_p10_bot.paragraphs[0]
+    p10_2.space_after = Pt(6)
     set_run(
-        p8_2.add_run(),
-        f"{meta_data['thresholds']['low_max']:.2f} to {meta_data['thresholds']['high_min']:.2f}",
+        p10_2.add_run(),
+        f"{fmt_id_num(meta_data['thresholds']['low_max'], 2)} sampai {fmt_id_num(meta_data['thresholds']['high_min'], 2)}",
         font=FONT_DISPLAY,
-        size=32,
+        size=28,
         bold=True,
         color=PLATE_INK,
     )
-    p8_3 = tf_p8_bot.add_paragraph()
-    p8_3.line_spacing = 1.25
+    p10_3 = tf_p10_bot.add_paragraph()
+    p10_3.line_spacing = 1.25
     set_run(
-        p8_3.add_run(),
-        "Calibrated Medium Risk band flags uncertain binaries for manual publisher verification.",
+        p10_3.add_run(),
+        "Zona Risiko Sedang mendorong pengguna memeriksa penerbit resmi sebelum memasang aplikasi.",
         font=FONT_SANS,
-        size=14.5,
+        size=14.0,
         color=PLATE_MUTED,
     )
 
-    add_rounded_card(s8, 5.33, 1.72, 7.25, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    add_rounded_card(s10, 5.33, 1.72, 7.25, 4.92, fill=BG_ELEVATED, radius_in=0.17)
     add_numbered_rows(
-        s8,
+        s10,
         5.68,
         1.96,
         6.55,
         1.14,
         [
             (
-                "Why Challenge Set recall drops",
-                "Aggressive packing and runtime encryption conceal payloads until execution.",
+                "Penyebab penurunan pada Challenge Set",
+                "Packer agresif dan enkripsi menyembunyikan payload berbahaya sampai program dieksekusi.",
             ),
             (
-                "High-entropy Indonesian caution",
-                "Elevated section entropy triggers a clear verification warning instead of false certainty.",
+                "Peringatan entropi tinggi berbahasa Indonesia",
+                "Entropi section yang tinggi memicu peringatan verifikasi manual alih-alih kepastian palsu.",
             ),
             (
-                "Isolated host guardrails",
-                "25-second subprocess timeout and 50 MB upload cap protect local SME machines.",
+                "Pengaman perangkat lokal UMKM",
+                "Batas waktu subprocess 25 detik dan unggahan 50 MB melindungi komputer pengguna.",
             ),
             (
-                "Complements Windows Defender",
-                "Designed for pre-install screening alongside real-time OS antivirus protection.",
+                "Pelengkap antivirus waktu-nyata",
+                "Dirancang sebagai penyaring pra-instalasi bersama Windows Defender, bukan penggantinya.",
             ),
         ],
-        body_size=14.0,
+        head_size=15.0,
+        body_size=13.5,
     )
 
     # ------------------------------------------------------------------
-    # Slide 9: Concentric Bento Tray + Verification Proof Row
+    # Slide 11: Implementasi Purwarupa & Validasi Lapangan
     # ------------------------------------------------------------------
-    s9 = new_slide(
+    s11 = new_slide(
         prs,
-        "Verified offline Streamlit prototype with Safe Demo Mode",
-        "Stage 05 deliverable tested end-to-end across PE validation, TreeSHAP, and export.",
-        slide_num=9,
+        "Purwarupa luring terverifikasi dan kesiapan validasi lapangan",
+        "Seluruh modul lolos uji otomatis, sedangkan pengumpulan data lapangan disiapkan tanpa angka buatan.",
+        slide_num=11,
         total_slides=total,
     )
-    add_rounded_card(s9, 0.75, 1.72, 11.83, 2.75, fill=BG_1, border=BORDER_TRAY, radius_in=0.25, shadow=False)
+    add_rounded_card(s11, 0.75, 1.72, 11.83, 2.08, fill=BG_1, border=BORDER_TRAY, radius_in=0.25, shadow=False)
 
     proto_cards = [
-        ("Direct local PE scan", "Upload .exe or .dll files for sub-second LightGBM scoring and TreeSHAP evidence."),
-        ("Safe Demo Mode", "Three real EMBER2024 test vectors (Low, Medium, High) run safely with zero malware binaries."),
-        ("HTML/PDF and SQLite", "Export Indonesian audit reports in one click and store scan history locally on consent."),
+        ("Pemindaian PE lokal", "Unggah berkas .exe atau .dll untuk skor LightGBM sub-detik, TreeSHAP, dan ekspor HTML/PDF."),
+        ("Safe Demo Mode", "Tiga vektor uji asli EMBER2024 (Rendah, Sedang, Tinggi) berjalan aman tanpa biner malware."),
+        ("17/17 pytest & 43/43 tautan", "Kontrol isolasi subprocess, validator MZ/PE, dan integritas repositori terverifikasi otomatis."),
     ]
     for i, (head, desc) in enumerate(proto_cards):
         px = 0.97 + i * 3.84
-        add_rounded_card(s9, px, 1.94, 3.68, 2.31, fill=BG_ELEVATED, radius_in=0.17)
-        tf_pc = add_textbox(s9, px + 0.28, 2.22, 3.12, 1.80)
+        add_rounded_card(s11, px, 1.92, 3.68, 1.68, fill=BG_ELEVATED, radius_in=0.17)
+        tf_pc = add_textbox(s11, px + 0.24, 2.10, 3.20, 1.35)
         ppc0 = tf_pc.paragraphs[0]
-        ppc0.space_after = Pt(8)
-        set_run(ppc0.add_run(), head, font=FONT_DISPLAY, size=20, bold=True, color=FG_0)
+        ppc0.space_after = Pt(6)
+        set_run(ppc0.add_run(), head, font=FONT_DISPLAY, size=17.5, bold=True, color=FG_0)
         ppc1 = tf_pc.add_paragraph()
-        ppc1.line_spacing = 1.25
-        set_run(ppc1.add_run(), desc, font=FONT_SANS, size=14.5, color=FG_1)
+        ppc1.line_spacing = 1.22
+        set_run(ppc1.add_run(), desc, font=FONT_SANS, size=13.0, color=FG_1)
 
-    add_rounded_card(s9, 0.75, 4.70, 5.75, 1.94, fill=PLATE_SOLID, border=None, radius_in=0.17)
-    tf_v1 = add_textbox(s9, 1.10, 4.98, 5.05, 1.40)
-    pv1_0 = tf_v1.paragraphs[0]
-    pv1_0.space_after = Pt(6)
-    set_run(pv1_0.add_run(), "17 of 17 tests passing", font=FONT_DISPLAY, size=30, bold=True, color=PLATE_INK)
-    pv1_1 = tf_v1.add_paragraph()
-    pv1_1.line_spacing = 1.25
-    set_run(
-        pv1_1.add_run(),
-        "Automated pytest suite covering PE validator, subprocess isolation, LightGBM inference, TreeSHAP, and report export.",
-        font=FONT_SANS,
-        size=14,
-        color=PLATE_MUTED,
-    )
+    if benign_data and benign_data.get("valid_scanned", 0) > 0:
+        benign_status = "Data terkumpul"
+        benign_rows = [
+            ("Jumlah sampel", f"{benign_data['valid_scanned']} utilitas Windows bersih"),
+            ("FPR lokal terukur", f"{fmt_id_num((benign_data.get('false_positive_rate') or 0.0) * 100, 2)}% ({benign_data.get('false_positives_high', 0)} positif palsu)", "id-ID"),
+            ("Rata-rata latensi", f"{benign_data.get('avg_total_ms', 0)} ms per berkas", "id-ID"),
+        ]
+    else:
+        benign_status = "Menunggu data nyata"
+        benign_rows = [
+            ("Target sampel", "20 sampai 30 utilitas Windows bersih UMKM", "id-ID"),
+            ("Skrip pengujian", "_tools/run_benign_pe_test.py", "zxx"),
+            ("Metrik diukur", "False Positive Rate lokal dan latensi milidetik", "id-ID"),
+        ]
 
-    add_rounded_card(s9, 6.83, 4.70, 5.75, 1.94, fill=BG_ELEVATED, radius_in=0.17)
-    tf_v2 = add_textbox(s9, 7.18, 4.98, 5.05, 1.40)
-    pv2_0 = tf_v2.paragraphs[0]
-    pv2_0.space_after = Pt(6)
-    set_run(pv2_0.add_run(), "43 of 43 links verified", font=FONT_DISPLAY, size=30, bold=True, color=ACCENT)
-    pv2_1 = tf_v2.add_paragraph()
-    pv2_1.line_spacing = 1.25
-    set_run(
-        pv2_1.add_run(),
-        "Workspace integrity verified by _tools/links.py with zero external LLM APIs or cloud dependencies.",
-        font=FONT_SANS,
-        size=14,
-        color=FG_1,
-    )
+    if study_data and study_data.get("n_participants", 0) > 0:
+        study_status = "Data terkumpul"
+        study_rows = [
+            ("Jumlah responden", f"{study_data['n_participants']} responden nonteknis", "id-ID"),
+            ("Skor keterpahaman", f"{study_data['understandability_raw_mean']} (mentah) ke {study_data['understandability_appsentry_mean']} (AppSentry)", "id-ID"),
+            ("Kejelasan tindakan", f"Skor rata-rata {study_data['actionability_appsentry_mean']}", "id-ID"),
+        ]
+    else:
+        study_status = "Menunggu data nyata"
+        study_rows = [
+            ("Target responden", "10 sampai 15 responden dewasa nonteknis", "id-ID"),
+            ("Perangkat studi", "docs/study_samples/ + analyze_user_study.py", "zxx"),
+            ("Metrik diukur", "Keterpahaman dan kejelasan langkah tindak lanjut", "id-ID"),
+        ]
 
-    # ------------------------------------------------------------------
-    # Slide 10: Balanced 2-Column Field Validation Cards
-    # ------------------------------------------------------------------
-    s10 = new_slide(
-        prs,
-        "Field validation toolkits ready for real data collection",
-        "Zero fabricated numbers. Stage 06 field measurements remain open until live collection completes.",
-        slide_num=10,
-        total_slides=total,
-    )
     field_cards = [
-        (
-            "Benign Indonesian SME PE audit",
-            "Awaiting real data",
-            [
-                ("Target sample", "20 to 30 clean Windows utilities"),
-                ("Runner script", "_tools/run_benign_pe_test.py", "zxx"),
-                ("Measures", "Local false positive rate and latency"),
-            ],
-        ),
-        (
-            "Non-technical user comprehension study",
-            "Awaiting real data",
-            [
-                ("Target sample", "10 to 15 consented adult respondents"),
-                ("Study kit", "docs/study_samples/ + analyze_user_study.py", "zxx"),
-                ("Measures", "Understandability vs raw output"),
-            ],
-        ),
+        ("Audit biner Windows bersih UMKM", benign_status, benign_rows),
+        ("Studi pemahaman pengguna nonteknis", study_status, study_rows),
     ]
     for i, (f_title, f_pill, rows) in enumerate(field_cards):
         fx = 0.75 + i * 6.08
-        add_rounded_card(s10, fx, 1.72, 5.75, 4.92, fill=BG_ELEVATED, radius_in=0.17)
-        pill = add_rounded_card(s10, fx + 0.34, 2.02, 1.95, 0.38, fill=WARN_BG, border=None, radius_in=0.19, shadow=False)
+        add_rounded_card(s11, fx, 3.98, 5.75, 2.66, fill=BG_ELEVATED, radius_in=0.17)
+        pill = add_rounded_card(s11, fx + 0.30, 4.18, 2.05, 0.34, fill=WARN_BG, border=None, radius_in=0.17, shadow=False)
         tf_pl = pill.text_frame
         tf_pl.vertical_anchor = MSO_ANCHOR.MIDDLE
         p_pl = tf_pl.paragraphs[0]
         p_pl.alignment = PP_ALIGN.CENTER
-        set_run(p_pl.add_run(), f_pill, font=FONT_SANS, size=12, bold=True, color=WARN_FG)
+        set_run(p_pl.add_run(), f_pill, font=FONT_SANS, size=11.5, bold=True, color=WARN_FG)
 
-        tf_fh = add_textbox(s10, fx + 0.34, 2.54, 5.05, 0.72)
+        tf_fh = add_textbox(s11, fx + 2.50, 4.18, 3.00, 0.38, anchor=MSO_ANCHOR.MIDDLE)
         p_fh = tf_fh.paragraphs[0]
-        p_fh.line_spacing = 1.15
-        set_run(p_fh.add_run(), f_title, font=FONT_DISPLAY, size=22, bold=True, color=FG_0)
+        set_run(p_fh.add_run(), f_title, font=FONT_SANS, size=14.0, bold=True, color=FG_0)
 
         for r_idx, row_item in enumerate(rows):
-            ry = 3.50 + r_idx * 0.96
-            k_txt, v_txt = row_item[0], row_item[1]
-            v_lang = row_item[2] if len(row_item) > 2 else "en-US"
-            tf_rk = add_textbox(s10, fx + 0.34, ry, 5.05, 0.30)
-            set_run(tf_rk.paragraphs[0].add_run(), k_txt, font=FONT_SANS, size=12.5, color=FG_2)
-            tf_rv = add_textbox(s10, fx + 0.34, ry + 0.28, 5.05, 0.42)
-            set_run(tf_rv.paragraphs[0].add_run(), v_txt, font=FONT_SANS, size=14.0, bold=True, color=FG_0, lang=v_lang)
+            ry = 4.66 + r_idx * 0.64
+            k_txt, v_txt, v_lang = row_item[0], row_item[1], row_item[2]
+            tf_rk = add_textbox(s11, fx + 0.30, ry, 5.15, 0.24)
+            set_run(tf_rk.paragraphs[0].add_run(), k_txt, font=FONT_SANS, size=11.5, color=FG_2)
+            tf_rv = add_textbox(s11, fx + 0.30, ry + 0.23, 5.15, 0.30)
+            set_run(tf_rv.paragraphs[0].add_run(), v_txt, font=FONT_SANS, size=13.0, bold=True, color=FG_0, lang=v_lang)
             if r_idx < len(rows) - 1:
-                add_hairline(s10, fx + 0.34, ry + 0.80, 5.05, BORDER_DIVIDER, 0.6)
+                add_hairline(s11, fx + 0.30, ry + 0.56, 5.15, BORDER_DIVIDER, 0.5)
 
     # ------------------------------------------------------------------
-    # Slide 11: Blueprint 6 - Closing Polarity Plate + Team Ownership Card
+    # Slide 12: Kesimpulan dan Kontribusi Kelompok 2 (Blueprint 6)
     # ------------------------------------------------------------------
-    s11 = new_slide(
+    s12 = new_slide(
         prs,
-        "Key outcomes and Group 2 ownership",
-        "Delivered as a verified offline PKM-KC prototype ready for field validation.",
-        slide_num=11,
+        "Kesimpulan dan pembagian kontribusi Kelompok 2",
+        "Purwarupa PKM-KC luring selesai dibangun, teruji otomatis, dan siap untuk tahap validasi lapangan.",
+        slide_num=12,
         total_slides=total,
     )
-    add_rounded_card(s11, 0.75, 1.72, 5.85, 4.92, fill=PLATE_SOLID, border=None, radius_in=0.17)
-    tf_c11 = add_textbox(s11, 1.12, 2.08, 5.10, 1.45)
-    p11_0 = tf_c11.paragraphs[0]
-    p11_0.line_spacing = 1.18
+    add_rounded_card(s12, 0.75, 1.72, 5.85, 4.92, fill=PLATE_SOLID, border=BORDER_TRAY, radius_in=0.17)
+    tf_c12 = add_textbox(s12, 1.12, 2.04, 5.10, 1.40)
+    p12_0 = tf_c12.paragraphs[0]
+    p12_0.line_spacing = 1.18
     set_run(
-        p11_0.add_run(),
-        "High-accuracy malware screening without surrendering SME privacy.",
+        p12_0.add_run(),
+        "Deteksi risiko malware berakurasi tinggi tanpa mengorbankan privasi UMKM.",
         font=FONT_DISPLAY,
-        size=24,
+        size=23.5,
         bold=True,
         color=PLATE_INK,
     )
     outcomes = [
-        "97.77% temporal test accuracy and 0.9976 ROC-AUC in 12.07 MB.",
-        "100% offline LightGBM and deterministic Bahasa Indonesia TreeSHAP.",
-        "Next: complete 20 to 30 benign PE scans and 10 to 15 user study responses.",
+        "LightGBM 500K (12,07 MB) meraih akurasi 97,77%, ROC-AUC 0,9976, dan FPR 1,13% di 150.000 uji masa depan.",
+        "Isolasi subprocess 25 detik dan TreeSHAP deterministik menghasilkan panduan Bahasa Indonesia secara luring.",
+        "Langkah berikutnya: lengkapi 20 sampai 30 uji biner bersih UMKM dan 10 sampai 15 respons studi pengguna.",
     ]
     for idx, line in enumerate(outcomes):
-        oy = 3.88 + idx * 0.88
-        add_hairline(s11, 1.12, oy - 0.14, 5.10, PLATE_DIVIDER, 0.6)
-        tf_o = add_textbox(s11, 1.12, oy, 5.10, 0.68)
+        oy = 3.74 + idx * 0.92
+        add_hairline(s12, 1.12, oy - 0.14, 5.10, PLATE_DIVIDER, 0.6)
+        tf_o = add_textbox(s12, 1.12, oy, 5.10, 0.72)
         po = tf_o.paragraphs[0]
         po.line_spacing = 1.22
-        set_run(po.add_run(), line, font=FONT_SANS, size=14.5, color=PLATE_MUTED)
+        set_run(po.add_run(), line, font=FONT_SANS, size=14.0, color=PLATE_MUTED)
 
-    add_rounded_card(s11, 6.88, 1.72, 5.70, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    add_rounded_card(s12, 6.88, 1.72, 5.70, 4.92, fill=BG_ELEVATED, radius_in=0.17)
     team = [
-        ("Timothy S. Darmawan (50%)", "Lead architecture, Colab LightGBM + TreeSHAP, PE isolation, Streamlit MVP, report and deck"),
-        ("Nathan J. A. Kurniawan (25%)", "Problem scoping, metric/ablation review, Stage 06 benign PE testing and Q&A"),
-        ("Cornelius N. Bedu (25%)", "UMKM UX review, 10 to 15 user study, 60 to 90s demo clip and presentation"),
+        ("Timothy S. Darmawan (50%)", "Arsitektur sistem, notebook Colab LightGBM dan TreeSHAP, isolasi PE, MVP Streamlit, laporan akhir, dan dek"),
+        ("Nathan J. A. Kurniawan (25%)", "Perumusan SDG 9, tinjauan metrik dan ablasi, uji lapangan biner bersih Stage 06, serta sesi tanya jawab"),
+        ("Cornelius N. Bedu (25%)", "Tinjauan UX UMKM, studi pemahaman 10 sampai 15 responden, rekaman demo 60 sampai 90 detik, dan penyampaian"),
     ]
-    add_numbered_rows(s11, 7.22, 2.04, 5.02, 1.50, team, body_size=14.0)
+    add_numbered_rows(s12, 7.22, 2.04, 5.02, 1.50, team, head_size=15.5, body_size=13.5)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(OUT_PATH))
@@ -1076,10 +1195,17 @@ def build_deck() -> None:
                                     used_fonts.add(r.font.name)
 
     joined = "\n".join(all_txt)
+    assert len(prs.slides) == 12, f"Expected 12 slides, got {len(prs.slides)}"
     assert "\u2014" not in joined and "\u2013" not in joined, "Banned dash found in pptx"
+    assert ";" not in joined, "Banned semicolon found in pptx"
     assert "> " not in joined, "Banned chevron bullet found in pptx"
+    low = joined.lower()
+    for word in AI_CLICHES:
+        assert word not in low, f"AI cliche found in pptx: {word}"
     for banned in ("Calibri", "Carlito", "Arial", "Inter", "Space Grotesk"):
         assert banned not in used_fonts, f"Banned font {banned} found in pptx"
+    xml_dump = "".join(slide._element.xml for slide in prs.slides).upper()
+    assert "18323D" not in xml_dump, "Old dark inverted plate #18323D still present"
     print(f"Built {OUT_PATH} | slides={len(prs.slides)} | fonts={sorted(used_fonts)} | lint=PASS")
 
 

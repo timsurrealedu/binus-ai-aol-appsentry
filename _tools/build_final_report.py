@@ -1,10 +1,10 @@
 """Build BINUS PKM-KC Final Report (docs/Group2_AppSentry_Final_Report_PKMKC.docx).
 
-Styled to match Group2_AppSentry_Proposal.docx (cover layout, Letter 8.5x11,
-Times New Roman typography, borderless headings, and transparent #b0b8c1
-tables) with generous spaciousness for readability. Grounded 100% in real Colab
-Ultra EMBER2024 outputs, codebase architecture, and optional local
-benign-PE / user-study JSONs. Never fabricates uncollected data.
+Formatted to PKM-KC 2026 layout (A4, 4-3-3-3 cm margins, Times New Roman 12 pt,
+1.5 line spacing, Roman 'i' Daftar Isi and Arabic bottom-right footer page
+numbers, transparent #000000 tables). Grounded 100% in real Colab Ultra
+EMBER2024 outputs, codebase architecture, and optional local benign-PE /
+user-study JSONs. Never fabricates uncollected data.
 """
 
 from __future__ import annotations
@@ -16,11 +16,12 @@ from pathlib import Path
 from typing import Any
 
 from docx import Document
+from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
-from docx.shared import Inches, Pt, RGBColor
+from docx.shared import Cm, Inches, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
@@ -38,10 +39,58 @@ BENIGN_PATH = ROOT / "stages" / "06_evaluation-study" / "output" / "benign_pe_re
 STUDY_PATH = ROOT / "stages" / "06_evaluation-study" / "output" / "user_study_summary.json"
 PLOTS_DIR = ROOT / "stages" / "06_evaluation-study" / "output" / "plots"
 
-# Proposal-matched monochrome palette
+# PKM-KC 2026 pure black monochrome palette
 BLACK = RGBColor(0x00, 0x00, 0x00)
-INK = RGBColor(0x11, 0x11, 0x11)
-MUTED = RGBColor(0x44, 0x44, 0x44)
+INK = BLACK
+MUTED = BLACK
+
+TOC_ENTRIES: list[tuple[str, str, int]] = [
+    ("bab1", "BAB 1. PENDAHULUAN", 1),
+    ("sec1_1", "1.1 Latar Belakang dan Keterkaitan dengan SDG 9", 2),
+    ("sec1_2", "1.2 Rumusan Masalah", 2),
+    ("sec1_3", "1.3 Tujuan, Luaran PKM-KC, dan Batasan Ruang Lingkup", 2),
+    ("bab2", "BAB 2. TINJAUAN PUSTAKA, SOLUSI YANG DITAWARKAN, DAN KETERBARUAN", 1),
+    ("sec2_1", "2.1 Analisis Statis Portable Executable, EMBER2024, dan Pemodelan LightGBM", 2),
+    ("sec2_2", "2.2 Solusi yang Ditawarkan: Arsitektur Pemindai Luring AppSentry", 2),
+    ("sec2_3", "2.3 Keterbaruan (Novelty) Proyek", 2),
+    ("bab3", "BAB 3. METODOLOGI DAN TAHAP PELAKSANAAN", 1),
+    ("sec3_1", "3.1 Alur Kerja 7 Tahap dan Audit Pembagian Temporal", 2),
+    ("sec3_2", "3.2 Pelatihan Bertahap di Google Colab Ultra dan Kalibrasi Ambang Tiga Tingkat", 2),
+    ("sec3_3", "3.3 Implementasi Antarmuka Streamlit dan Verifikasi Keamanan Otomatis", 2),
+    ("bab4", "BAB 4. HASIL EKSPERIMEN, EVALUASI, ETIKA AI, DAN KETERBATASAN", 1),
+    ("sec4_1", "4.1 Perbandingan Kinerja Model pada 150.000 Sampel Uji Temporal", 2),
+    ("sec4_2", "4.2 Uji Ablasi Fitur, Interpretabilitas TreeSHAP, dan Challenge Set", 2),
+    ("sec4_3", "4.3 Validasi Lapangan: Biner Windows Bersih dan Studi Pemahaman Pengguna", 2),
+    ("sec4_4", "4.4 Analisis Etika AI, Privasi, dan Keterbatasan Teknis", 2),
+    ("bab5", "BAB 5. PENUTUP", 1),
+    ("sec5_1", "5.1 Kesimpulan", 2),
+    ("sec5_2", "5.2 Saran Pengembangan", 2),
+    ("daftar_pustaka", "DAFTAR PUSTAKA", 1),
+]
+
+TOC_PAGES: dict[str, str] = {
+    "bab1": "1",
+    "sec1_1": "1",
+    "sec1_2": "2",
+    "sec1_3": "2",
+    "bab2": "3",
+    "sec2_1": "3",
+    "sec2_2": "4",
+    "sec2_3": "5",
+    "bab3": "7",
+    "sec3_1": "7",
+    "sec3_2": "7",
+    "sec3_3": "8",
+    "bab4": "10",
+    "sec4_1": "10",
+    "sec4_2": "11",
+    "sec4_3": "13",
+    "sec4_4": "14",
+    "bab5": "15",
+    "sec5_1": "15",
+    "sec5_2": "15",
+    "daftar_pustaka": "16",
+}
 
 BANNED_CHARS = ["\u2014", "\u2013", ";", "\u201c", "\u201d", "\u2018", "\u2019"]
 AI_CLICHES = [
@@ -53,16 +102,21 @@ AI_CLICHES = [
     "menyoroti",
     "di era digital",
     "bukan sekadar",
+    "wawasan penting",
+    "hadir sebagai",
+    "tak dapat dipungkiri",
+    "memegang peranan",
+    "fondasi",
 ]
 
 
 def set_run_font(
     run: Any,
     name: str = "Times New Roman",
-    size: float = 10.0,
+    size: float = 12.0,
     bold: bool = False,
     italic: bool = False,
-    color: RGBColor = INK,
+    color: RGBColor = BLACK,
 ) -> None:
     run.font.name = name
     run.font.size = Pt(size)
@@ -88,10 +142,10 @@ def set_run_font(
 def add_rich_runs(
     p: Any,
     text: str,
-    size: float = 10.0,
+    size: float = 12.0,
     base_bold: bool = False,
     base_italic: bool = False,
-    color: RGBColor = INK,
+    color: RGBColor = BLACK,
 ) -> None:
     tokens = re.split(r"(\*\*.*?\*\*|\*[^*]+?\*)", text)
     for tok in tokens:
@@ -108,6 +162,117 @@ def add_rich_runs(
             set_run_font(r, size=size, bold=base_bold, italic=base_italic, color=color)
 
 
+def configure_normal_style(doc: Document) -> None:
+    normal = doc.styles["Normal"]
+    normal.font.name = "Times New Roman"
+    normal.font.size = Pt(12.0)
+    normal.font.color.rgb = BLACK
+    rPr = normal._element.get_or_add_rPr()
+    rFonts = rPr.find(qn("w:rFonts"))
+    if rFonts is None:
+        rFonts = OxmlElement("w:rFonts")
+        rPr.insert(0, rFonts)
+    for attr in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+        rFonts.set(qn(attr), "Times New Roman")
+    lang = rPr.find(qn("w:lang"))
+    if lang is None:
+        lang = OxmlElement("w:lang")
+        rPr.append(lang)
+    lang.set(qn("w:val"), "id-ID")
+
+
+def configure_a4_section(section: Any) -> None:
+    section.page_width = Cm(21.0)
+    section.page_height = Cm(29.7)
+    section.left_margin = Cm(4.0)
+    section.right_margin = Cm(3.0)
+    section.top_margin = Cm(3.0)
+    section.bottom_margin = Cm(3.0)
+    section.header_distance = Cm(1.5)
+    section.footer_distance = Cm(1.5)
+    section.different_first_page_header_footer = False
+
+
+def set_section_page_footer(section: Any, num_fmt: str, start: int = 1) -> None:
+    section.header.is_linked_to_previous = False
+    section.footer.is_linked_to_previous = False
+    sectPr = section._sectPr
+    for old_pg in sectPr.xpath("./w:pgNumType"):
+        sectPr.remove(old_pg)
+    sectPr.append(parse_xml(f'<w:pgNumType {nsdecls("w")} w:fmt="{num_fmt}" w:start="{start}"/>'))
+    fp = section.footer.paragraphs[0]
+    for child in list(fp._p):
+        if child.tag != qn("w:pPr"):
+            fp._p.remove(child)
+    fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    fp.paragraph_format.space_before = Pt(0)
+    fp.paragraph_format.space_after = Pt(0)
+    r_pg = fp.add_run()
+    set_run_font(r_pg, size=12.0, color=BLACK)
+    add_page_number_field(r_pg)
+
+
+def add_bookmark(paragraph: Any, bm_id: int, bm_name: str) -> None:
+    p_el = paragraph._p
+    bm_start = parse_xml(f'<w:bookmarkStart {nsdecls("w")} w:id="{bm_id}" w:name="{bm_name}"/>')
+    bm_end = parse_xml(f'<w:bookmarkEnd {nsdecls("w")} w:id="{bm_id}"/>')
+    pPr = p_el.find(qn("w:pPr"))
+    if pPr is not None:
+        pPr.addnext(bm_start)
+    else:
+        p_el.insert(0, bm_start)
+    p_el.append(bm_end)
+
+
+def add_pageref_field(
+    paragraph: Any,
+    bm_name: str,
+    cached_page: str,
+    bold: bool = False,
+) -> None:
+    r_beg = paragraph.add_run()
+    set_run_font(r_beg, size=12.0, bold=bold, color=BLACK)
+    r_beg._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="begin"/>'))
+
+    r_instr = paragraph.add_run()
+    set_run_font(r_instr, size=12.0, bold=bold, color=BLACK)
+    r_instr._r.append(parse_xml(f'<w:instrText {nsdecls("w")} xml:space="preserve"> PAGEREF {bm_name} \\h </w:instrText>'))
+
+    r_sep = paragraph.add_run()
+    set_run_font(r_sep, size=12.0, bold=bold, color=BLACK)
+    r_sep._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="separate"/>'))
+
+    r_val = paragraph.add_run(cached_page)
+    set_run_font(r_val, size=12.0, bold=bold, color=BLACK)
+
+    r_end = paragraph.add_run()
+    set_run_font(r_end, size=12.0, bold=bold, color=BLACK)
+    r_end._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="end"/>'))
+
+
+def add_toc_entry(
+    doc: Document,
+    label: str,
+    bm_name: str,
+    cached_page: str,
+    level: int = 1,
+) -> Any:
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p.paragraph_format.line_spacing = 1.5
+    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.space_after = Pt(2.0 if level == 2 else 4.0)
+    p.paragraph_format.left_indent = Cm(0.0 if level == 1 else 0.6)
+    p.paragraph_format.tab_stops.add_tab_stop(Cm(14.0), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
+
+    r_lbl = p.add_run(label)
+    set_run_font(r_lbl, size=12.0, bold=(level == 1), color=BLACK)
+    r_tab = p.add_run("\t")
+    set_run_font(r_tab, size=12.0, bold=(level == 1), color=BLACK)
+    add_pageref_field(p, bm_name, cached_page, bold=(level == 1))
+    return p
+
+
 def add_body(
     doc: Document,
     text: str,
@@ -118,107 +283,124 @@ def add_body(
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     p.paragraph_format.space_before = Pt(space_before)
     p.paragraph_format.space_after = Pt(space_after)
-    p.paragraph_format.line_spacing = 1.22
-    add_rich_runs(p, text, size=10.0, color=INK)
+    p.paragraph_format.line_spacing = 1.5
+    add_rich_runs(p, text, size=12.0, color=BLACK)
     return p
 
 
 def add_bullet(doc: Document, text: str, space_after: float = 4.0) -> Any:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    p.paragraph_format.left_indent = Inches(0.28)
-    p.paragraph_format.first_line_indent = Inches(-0.18)
+    p.paragraph_format.left_indent = Cm(0.75)
+    p.paragraph_format.first_line_indent = Cm(-0.45)
     p.paragraph_format.space_before = Pt(0)
     p.paragraph_format.space_after = Pt(space_after)
-    p.paragraph_format.line_spacing = 1.18
+    p.paragraph_format.line_spacing = 1.5
     r_bul = p.add_run("\u2022  ")
-    set_run_font(r_bul, size=10.0, bold=False, color=INK)
-    add_rich_runs(p, text, size=10.0, color=INK)
+    set_run_font(r_bul, size=12.0, bold=False, color=BLACK)
+    add_rich_runs(p, text, size=12.0, color=BLACK)
     return p
 
 
 def add_numbered_item(doc: Document, num: int, text: str, space_after: float = 4.0) -> Any:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    p.paragraph_format.left_indent = Inches(0.28)
-    p.paragraph_format.first_line_indent = Inches(-0.18)
+    p.paragraph_format.left_indent = Cm(0.75)
+    p.paragraph_format.first_line_indent = Cm(-0.45)
     p.paragraph_format.space_before = Pt(0)
     p.paragraph_format.space_after = Pt(space_after)
-    p.paragraph_format.line_spacing = 1.18
+    p.paragraph_format.line_spacing = 1.5
     r_num = p.add_run(f"{num}. ")
-    set_run_font(r_num, size=10.0, bold=False, color=INK)
-    add_rich_runs(p, text, size=10.0, color=INK)
+    set_run_font(r_num, size=12.0, bold=False, color=BLACK)
+    add_rich_runs(p, text, size=12.0, color=BLACK)
     return p
 
 
-def add_chapter_heading(doc: Document, title: str, page_break_before: bool = False) -> Any:
-    if page_break_before:
-        p_br = doc.add_paragraph()
-        p_br.add_run()._r.append(parse_xml(f'<w:br {nsdecls("w")} w:type="page" w:clear="all"/>'))
+def add_chapter_heading(
+    doc: Document,
+    title: str,
+    page_break_before: bool = False,
+    bm_id: int | None = None,
+    bm_name: str | None = None,
+    center: bool = False,
+) -> Any:
     p = doc.add_paragraph()
-    p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    p.paragraph_format.space_before = Pt(14.0)
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER if center else WD_ALIGN_PARAGRAPH.LEFT
+    p.paragraph_format.page_break_before = page_break_before
+    p.paragraph_format.space_before = Pt(0.0)
     p.paragraph_format.space_after = Pt(6.0)
-    p.paragraph_format.line_spacing = 1.18
+    p.paragraph_format.line_spacing = 1.5
     p.paragraph_format.keep_with_next = True
     p.paragraph_format.keep_together = True
     r = p.add_run(title)
-    set_run_font(r, size=11.0, bold=True, color=BLACK)
+    set_run_font(r, size=12.0, bold=True, color=BLACK)
+    if bm_id is not None and bm_name is not None:
+        add_bookmark(p, bm_id, bm_name)
     return p
 
 
-def add_sub_heading(doc: Document, title: str) -> Any:
+def add_sub_heading(
+    doc: Document,
+    title: str,
+    bm_id: int | None = None,
+    bm_name: str | None = None,
+) -> Any:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    p.paragraph_format.space_before = Pt(9.0)
+    p.paragraph_format.space_before = Pt(12.0)
     p.paragraph_format.space_after = Pt(4.0)
-    p.paragraph_format.line_spacing = 1.18
+    p.paragraph_format.line_spacing = 1.5
     p.paragraph_format.keep_with_next = True
+    p.paragraph_format.keep_together = True
     r = p.add_run(title)
-    set_run_font(r, size=10.0, bold=True, color=BLACK)
+    set_run_font(r, size=12.0, bold=True, color=BLACK)
+    if bm_id is not None and bm_name is not None:
+        add_bookmark(p, bm_id, bm_name)
     return p
 
 
-def add_table_title(doc: Document, title: str, space_before: float = 8.0) -> Any:
+def add_table_title(doc: Document, title: str, space_before: float = 10.0) -> Any:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.space_before = Pt(space_before)
-    p.paragraph_format.space_after = Pt(3.0)
+    p.paragraph_format.space_after = Pt(4.0)
     p.paragraph_format.line_spacing = 1.15
     p.paragraph_format.keep_with_next = True
     r = p.add_run(title)
-    set_run_font(r, size=9.5, bold=True, color=INK)
+    set_run_font(r, size=12.0, bold=True, color=BLACK)
     return p
 
 
-def add_figure(doc: Document, img_path: Path, caption: str, width_in: float = 4.65) -> None:
+def add_figure(doc: Document, img_path: Path, caption: str, width_cm: float = 12.5) -> None:
     if not img_path.exists():
         add_body(doc, f"[Gambar belum ditemukan: {img_path.name}]")
         return
     p_img = doc.add_paragraph()
     p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_img.paragraph_format.space_before = Pt(8.0)
-    p_img.paragraph_format.space_after = Pt(3.0)
+    p_img.paragraph_format.space_after = Pt(4.0)
     p_img.paragraph_format.keep_with_next = True
-    p_img.add_run().add_picture(str(img_path), width=Inches(width_in))
+    p_img.add_run().add_picture(str(img_path), width=Cm(width_cm))
 
     p_cap = doc.add_paragraph()
     p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_cap.paragraph_format.space_before = Pt(0)
+    p_cap.paragraph_format.space_before = Pt(4.0)
     p_cap.paragraph_format.space_after = Pt(10.0)
-    p_cap.paragraph_format.line_spacing = 1.10
-    add_rich_runs(p_cap, caption, size=8.5, base_italic=True, color=MUTED)
+    p_cap.paragraph_format.line_spacing = 1.15
+    add_rich_runs(p_cap, caption, size=11.0, base_italic=True, color=BLACK)
 
 
 def style_table(
     doc: Document,
     headers: list[str],
     rows: list[list[str]],
-    col_widths_in: list[float],
+    col_widths_cm: list[float],
     aligns: list[WD_ALIGN_PARAGRAPH] | None = None,
-    font_size: float = 9.5,
+    font_size: float = 10.0,
+    cell_pad_x: int = 80,
 ) -> Any:
-    total_dxa = sum(int(round(w * 1440)) for w in col_widths_in)
+    col_dxa = [int(round(w * 1440 / 2.54)) for w in col_widths_cm]
+    total_dxa = sum(col_dxa)
     table = doc.add_table(rows=1, cols=len(headers))
     table.alignment = WD_TABLE_ALIGNMENT.LEFT
     table.autofit = False
@@ -234,12 +416,12 @@ def style_table(
     tblPr.append(
         parse_xml(
             f'<w:tblBorders {nsdecls("w")}>'
-            '<w:top w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
-            '<w:left w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
-            '<w:bottom w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
-            '<w:right w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
-            '<w:insideH w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
-            '<w:insideV w:val="single" w:color="b0b8c1" w:sz="4" w:space="0"/>'
+            '<w:top w:val="single" w:color="000000" w:sz="4" w:space="0"/>'
+            '<w:left w:val="single" w:color="000000" w:sz="4" w:space="0"/>'
+            '<w:bottom w:val="single" w:color="000000" w:sz="4" w:space="0"/>'
+            '<w:right w:val="single" w:color="000000" w:sz="4" w:space="0"/>'
+            '<w:insideH w:val="single" w:color="000000" w:sz="4" w:space="0"/>'
+            '<w:insideV w:val="single" w:color="000000" w:sz="4" w:space="0"/>'
             "</w:tblBorders>"
         )
     )
@@ -249,9 +431,9 @@ def style_table(
     if tbl_grid is not None:
         table._tbl.remove(tbl_grid)
     new_grid = OxmlElement("w:tblGrid")
-    for w in col_widths_in:
+    for dxa in col_dxa:
         gc = OxmlElement("w:gridCol")
-        gc.set(qn("w:w"), str(int(round(w * 1440))))
+        gc.set(qn("w:w"), str(dxa))
         new_grid.append(gc)
     tblPr.addnext(new_grid)
 
@@ -259,13 +441,12 @@ def style_table(
 
     def format_cell(
         cell: Any,
-        width_in: float,
+        dxa: int,
         text: str,
         align: WD_ALIGN_PARAGRAPH,
         is_hdr: bool,
         keep_next: bool,
     ) -> None:
-        dxa = int(round(width_in * 1440))
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         tcPr = cell._tc.get_or_add_tcPr()
         for old_tag in ("w:tcMar", "w:tcW", "w:shd"):
@@ -275,8 +456,8 @@ def style_table(
         tcPr.append(
             parse_xml(
                 f'<w:tcMar {nsdecls("w")}>'
-                '<w:left w:w="100" w:type="dxa"/><w:top w:w="65" w:type="dxa"/>'
-                '<w:right w:w="100" w:type="dxa"/><w:bottom w:w="65" w:type="dxa"/>'
+                f'<w:left w:w="{cell_pad_x}" w:type="dxa"/><w:top w:w="60" w:type="dxa"/>'
+                f'<w:right w:w="{cell_pad_x}" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/>'
                 "</w:tcMar>"
             )
         )
@@ -285,10 +466,10 @@ def style_table(
         p.alignment = align
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(0)
-        p.paragraph_format.line_spacing = 1.12
+        p.paragraph_format.line_spacing = 1.15
         if keep_next:
             p.paragraph_format.keep_with_next = True
-        add_rich_runs(p, f"**{text}**" if is_hdr else text, size=font_size, color=INK)
+        add_rich_runs(p, f"**{text}**" if is_hdr else text, size=font_size, color=BLACK)
 
     hdr_row = table.rows[0]
     trPr = hdr_row._tr.get_or_add_trPr()
@@ -296,7 +477,7 @@ def style_table(
     trPr.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
     for idx, text in enumerate(headers):
         al = aligns[idx] if aligns else WD_ALIGN_PARAGRAPH.LEFT
-        format_cell(hdr_row.cells[idx], col_widths_in[idx], text, al, True, keep_compact)
+        format_cell(hdr_row.cells[idx], col_dxa[idx], text, al, True, keep_compact)
 
     for r_i, row_data in enumerate(rows):
         row = table.add_row()
@@ -305,7 +486,7 @@ def style_table(
         keep_next = keep_compact and (r_i < len(rows) - 1)
         for idx, text in enumerate(row_data):
             al = aligns[idx] if aligns else WD_ALIGN_PARAGRAPH.LEFT
-            format_cell(row.cells[idx], col_widths_in[idx], text, al, False, keep_next)
+            format_cell(row.cells[idx], col_dxa[idx], text, al, False, keep_next)
 
     return table
 
@@ -333,10 +514,10 @@ def add_cover_line(
     doc: Document,
     text: str,
     *,
-    size: float = 11.0,
+    size: float = 12.0,
     bold: bool = False,
-    color: RGBColor = INK,
-    ls: float = 1.15,
+    color: RGBColor = BLACK,
+    ls: float = 1.5,
     sb: float = 0.0,
     sa: float = 4.0,
 ) -> Any:
@@ -359,78 +540,72 @@ def build_report() -> None:
     study_data = json.loads(STUDY_PATH.read_text(encoding="utf-8")) if STUDY_PATH.exists() else None
 
     doc = Document()
-    section = doc.sections[0]
-    section.page_width = Inches(8.5)
-    section.page_height = Inches(11.0)
-    section.top_margin = Inches(0.80)
-    section.bottom_margin = Inches(0.80)
-    section.left_margin = Inches(0.85)
-    section.right_margin = Inches(0.85)
-    section.header_distance = Inches(0.38)
-    section.footer_distance = Inches(0.38)
-    section.different_first_page_header_footer = True
+    configure_normal_style(doc)
+    configure_a4_section(doc.sections[0])
 
-    footer = section.footer
-    fp = footer.paragraphs[0]
-    fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    fp.paragraph_format.space_before = Pt(0)
-    fp.paragraph_format.space_after = Pt(0)
-    r1 = fp.add_run("AppSentry | Laporan Akhir Proyek AoL Artificial Intelligence | Halaman ")
-    set_run_font(r1, size=9.0, color=MUTED)
-    r_pg = fp.add_run()
-    set_run_font(r_pg, size=9.0, color=MUTED)
-    add_page_number_field(r_pg)
-
-    # ---- COVER PAGE (Exact Proposal Layout) ----
-    add_cover_line(doc, "LAPORAN AKHIR PROYEK AOL (PKM-KC)", size=15.0, bold=True, color=BLACK, ls=1.15, sb=0.0, sa=4.0)
-    add_cover_line(doc, "ARTIFICIAL INTELLIGENCE", size=15.0, bold=True, color=BLACK, ls=1.15, sb=0.0, sa=4.0)
+    # ---- COVER PAGE (Section 0: unnumbered) ----
+    add_cover_line(doc, "LAPORAN AKHIR PROYEK AOL (PKM-KC)", size=14.0, bold=True, color=BLACK, ls=1.5, sb=0.0, sa=2.0)
+    add_cover_line(doc, "ARTIFICIAL INTELLIGENCE", size=14.0, bold=True, color=BLACK, ls=1.5, sb=0.0, sa=4.0)
 
     if LOGO_PATH.exists():
         p_logo = doc.add_paragraph()
         p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p_logo.paragraph_format.space_before = Pt(28.0)
-        p_logo.paragraph_format.space_after = Pt(28.0)
-        p_logo.add_run().add_picture(str(LOGO_PATH), width=Inches(2.35))
+        p_logo.paragraph_format.space_before = Pt(24.0)
+        p_logo.paragraph_format.space_after = Pt(24.0)
+        p_logo.add_run().add_picture(str(LOGO_PATH), width=Cm(5.5))
 
     add_cover_line(
         doc,
         "AppSentry: Deteksi Risiko Malware pada Aplikasi Windows dengan\nMachine Learning dan Laporan Keamanan yang Dapat Dijelaskan",
-        size=13.5,
+        size=14.0,
         bold=True,
         color=BLACK,
-        ls=1.25,
-        sb=6.0,
-        sa=34.0,
+        ls=1.5,
+        sb=4.0,
+        sa=28.0,
     )
 
-    add_cover_line(doc, "Oleh:", size=11.0, bold=False, color=INK, ls=1.15, sb=0.0, sa=6.0)
-    add_cover_line(doc, "Kelompok 2 - Kelas LA07", size=11.0, bold=True, color=INK, ls=1.15, sb=0.0, sa=8.0)
-    add_cover_line(doc, "1. Timothy Sebastian Darmawan - 2902578396", size=11.0, bold=False, color=INK, ls=1.15, sb=0.0, sa=3.0)
-    add_cover_line(doc, "2. Cornelius Nathanael Bedu - 2902594033", size=11.0, bold=False, color=INK, ls=1.15, sb=0.0, sa=3.0)
-    add_cover_line(doc, "3. Nathan Jeremy Alexander Kurniawan - 2902558021", size=11.0, bold=False, color=INK, ls=1.15, sb=0.0, sa=48.0)
+    add_cover_line(doc, "Oleh:", size=12.0, bold=False, color=BLACK, ls=1.5, sb=0.0, sa=4.0)
+    add_cover_line(doc, "Kelompok 2 - Kelas LA07", size=12.0, bold=True, color=BLACK, ls=1.5, sb=0.0, sa=6.0)
+    add_cover_line(doc, "1. Timothy Sebastian Darmawan - 2902578396", size=12.0, bold=False, color=BLACK, ls=1.5, sb=0.0, sa=2.0)
+    add_cover_line(doc, "2. Cornelius Nathanael Bedu - 2902594033", size=12.0, bold=False, color=BLACK, ls=1.5, sb=0.0, sa=2.0)
+    add_cover_line(doc, "3. Nathan Jeremy Alexander Kurniawan - 2902558021", size=12.0, bold=False, color=BLACK, ls=1.5, sb=0.0, sa=36.0)
 
-    add_cover_line(doc, "Dosen: Satriadi Putra Santika (D7271)", size=11.0, bold=False, color=INK, ls=1.15, sb=0.0, sa=4.0)
-    add_cover_line(doc, "School of Computer Science", size=11.0, bold=False, color=INK, ls=1.15, sb=0.0, sa=4.0)
-    add_cover_line(doc, "Universitas Bina Nusantara", size=11.0, bold=False, color=INK, ls=1.15, sb=0.0, sa=4.0)
-    add_cover_line(doc, "Semester Ganjil 2026/2027", size=11.0, bold=False, color=INK, ls=1.15, sb=0.0, sa=0.0)
+    add_cover_line(doc, "Dosen: Satriadi Putra Santika (D7271)", size=12.0, bold=False, color=BLACK, ls=1.5, sb=0.0, sa=2.0)
+    add_cover_line(doc, "School of Computer Science", size=12.0, bold=False, color=BLACK, ls=1.5, sb=0.0, sa=2.0)
+    add_cover_line(doc, "Universitas Bina Nusantara", size=12.0, bold=False, color=BLACK, ls=1.5, sb=0.0, sa=2.0)
+    add_cover_line(doc, "Semester Ganjil 2026/2027", size=12.0, bold=False, color=BLACK, ls=1.5, sb=0.0, sa=0.0)
+
+    # ---- SECTION 1: DAFTAR ISI (Roman i, bottom-right) ----
+    sec_toc = doc.add_section(WD_SECTION.NEW_PAGE)
+    configure_a4_section(sec_toc)
+    set_section_page_footer(sec_toc, num_fmt="lowerRoman", start=1)
+    add_chapter_heading(doc, "DAFTAR ISI", page_break_before=False, center=True)
+    for bm_name, label, level in TOC_ENTRIES:
+        add_toc_entry(doc, label, bm_name, TOC_PAGES[bm_name], level=level)
+
+    # ---- SECTION 2: MAIN BODY (Arabic 1, 2, ..., bottom-right) ----
+    sec_body = doc.add_section(WD_SECTION.NEW_PAGE)
+    configure_a4_section(sec_body)
+    set_section_page_footer(sec_body, num_fmt="decimal", start=1)
 
     # ---- BAB 1 ----
-    add_chapter_heading(doc, "BAB 1. PENDAHULUAN", page_break_before=True)
-    add_sub_heading(doc, "1.1 Latar Belakang dan Keterkaitan dengan SDG 9")
+    add_chapter_heading(doc, "BAB 1. PENDAHULUAN", page_break_before=False, bm_id=1, bm_name="bab1")
+    add_sub_heading(doc, "1.1 Latar Belakang dan Keterkaitan dengan SDG 9", bm_id=2, bm_name="sec1_1")
     add_body(
         doc,
-        "Usaha Mikro, Kecil, dan Menengah (UMKM) serta pengguna Windows nonteknis di Indonesia makin bergantung pada perangkat lunak desktop untuk aplikasi kasir, pencatatan keuangan, utilitas PDF, hingga faktur pajak. Meski adopsi aplikasi meningkat, sebagian besar usaha kecil beroperasi tanpa tim keamanan IT khusus dan tidak memiliki anggaran layanan keamanan korporasi. Laporan *The Digital Transformation of SMEs* dari OECD (2021) mencatat bahwa keterbatasan biaya keamanan siber, minimnya tenaga teknis internal, serta rendahnya kesadaran risiko masih menghambat adopsi teknologi digital pada UMKM. Di tingkat nasional, Badan Siber dan Sandi Negara (BSSN, 2025) melalui *Lanskap Keamanan Siber Indonesia 2024* mencatat 330.527.636 anomali trafik sepanjang 2024, termasuk 514.508 aktivitas *ransomware* dan 26.771.610 aktivitas *phishing*.",
+        "Usaha Mikro, Kecil, dan Menengah (UMKM) serta pengguna Windows nonteknis di Indonesia makin bergantung pada perangkat lunak desktop untuk aplikasi kasir, pencatatan keuangan, utilitas PDF, dan faktur pajak. Meski pemakaian aplikasi meningkat, sebagian besar usaha kecil beroperasi tanpa tim keamanan IT khusus serta tanpa anggaran layanan keamanan korporasi. Laporan *The Digital Transformation of SMEs* dari OECD (2021) mencatat bahwa keterbatasan biaya keamanan siber, minimnya tenaga teknis internal, dan rendahnya kesadaran risiko masih menghambat adopsi teknologi digital pada UMKM. Di tingkat nasional, Badan Siber dan Sandi Negara (BSSN, 2025) melalui *Lanskap Keamanan Siber Indonesia 2024* mencatat 330.527.636 anomali trafik sepanjang 2024, termasuk 514.508 aktivitas *ransomware* dan 26.771.610 aktivitas *phishing*.",
     )
     add_body(
         doc,
-        "Dalam kerangka *Assurance of Learning* (AoL), proyek ini dipetakan pada topik **SDG 9 (Industry, Innovation and Infrastructure)**, khususnya permasalahan kelima (poin v) pada panduan AoL mengenai hambatan adopsi teknologi pada UMKM (*barriers to technology adoption in small and medium enterprises*). Sebelum memasang berkas .exe atau .dll dari pihak ketiga, pengguna nonteknis umumnya kesulitan menilai karakteristik berkas yang mencurigakan karena keluaran antivirus konvensional kerap dipenuhi istilah teknis berbahasa Inggris. Di sisi lain, mengunggah berkas ke pemindai daring publik seperti VirusTotal menimbulkan kekhawatiran privasi karena *installer* internal atau berkas usaha terkadang menyimpan konfigurasi dan data operasional yang sensitif.",
+        "Dalam kerangka *Assurance of Learning* (AoL), proyek ini dipetakan pada topik SDG 9 (*Industry, Innovation and Infrastructure*), khususnya permasalahan kelima (poin v) mengenai hambatan adopsi teknologi pada UMKM. Sebelum memasang berkas .exe atau .dll dari pihak ketiga, pengguna nonteknis umumnya kesulitan menilai ciri berkas yang mencurigakan karena keluaran antivirus konvensional dipenuhi istilah teknis berbahasa Inggris. Di sisi lain, mengunggah berkas ke pemindai daring publik seperti VirusTotal menimbulkan risiko privasi. Kekhawatiran ini masuk akal karena *installer* internal atau berkas usaha terkadang memuat konfigurasi, kredensial, dan aset operasional yang sensitif.",
     )
     add_body(
         doc,
-        "AppSentry hadir sebagai purwarupa *Program Kreativitas Mahasiswa Karsa Cipta* (PKM-KC) berbentuk pemindai risiko keamanan statis 100% luring (*offline*) di komputer lokal. Sistem mengekstrak 2.568 fitur statis format *Portable Executable* (PE) standar EMBER2024 tanpa menjalankan berkas, menghitung probabilitas risiko menggunakan model LightGBM terkalibrasi, dan menerjemahkan kontribusi TreeSHAP menjadi ringkasan bukti serta langkah mitigasi dalam Bahasa Indonesia yang lugas.",
+        "AppSentry adalah purwarupa *Program Kreativitas Mahasiswa Karsa Cipta* (PKM-KC) berbentuk pemindai risiko keamanan statis luring (*offline*) yang berjalan penuh di komputer lokal. Sistem mengekstrak 2.568 fitur statis format *Portable Executable* (PE) standar EMBER2024 tanpa menjalankan berkas, menghitung probabilitas risiko memakai model *LightGBM* terkalibrasi, dan menerjemahkan kontribusi *TreeSHAP* menjadi ringkasan bukti serta langkah mitigasi dalam Bahasa Indonesia yang lugas.",
     )
 
-    add_sub_heading(doc, "1.2 Rumusan Masalah")
+    add_sub_heading(doc, "1.2 Rumusan Masalah", bm_id=3, bm_name="sec1_2")
     add_body(
         doc,
         "Berdasarkan latar belakang tersebut, proyek AppSentry dirumuskan untuk menjawab tiga pertanyaan utama berikut:",
@@ -444,46 +619,34 @@ def build_report() -> None:
     add_numbered_item(
         doc,
         2,
-        "Apakah model *Gradient Boosting* (LightGBM) mengungguli *baseline* aturan, *Logistic Regression*, dan *Random Forest* pada data uji yang dipisahkan secara kronologis (*temporal split*) tanpa kebocoran data?",
+        "Apakah model *Gradient Boosting* (*LightGBM*) mengungguli *baseline* aturan, *Logistic Regression*, dan *Random Forest* pada data uji yang dipisahkan secara kronologis (*temporal split*) tanpa kebocoran data?",
     )
     add_numbered_item(
         doc,
         3,
-        "Apakah laporan pemeriksaan berbasis TreeSHAP berbahasa Indonesia membantu pengguna nonteknis dan pelaku UMKM memahami alasan skor risiko serta langkah tindak lanjutnya dibanding metrik teknis mentah?",
+        "Apakah laporan pemeriksaan berbasis *TreeSHAP* berbahasa Indonesia membantu pengguna nonteknis dan pelaku UMKM memahami alasan skor risiko serta langkah tindak lanjutnya dibanding metrik teknis mentah?",
         space_after=6.0,
     )
 
-    add_sub_heading(doc, "1.3 Tujuan, Luaran PKM-KC, dan Batasan Ruang Lingkup")
+    add_sub_heading(doc, "1.3 Tujuan, Luaran PKM-KC, dan Batasan Ruang Lingkup", bm_id=4, bm_name="sec1_3")
     add_body(
         doc,
-        "Tujuan utama proyek adalah merancang dan mengimplementasikan purwarupa pemindai PE luring yang aman, ringan, terkalibrasi, serta dapat diaudit ulang secara terbuka:",
-        space_after=4.0,
-    )
-    add_bullet(
-        doc,
-        "**Paket Python dan ekstraksi terisolasi (src/appsentry/):** Menerima berkas .exe dan .dll berukuran maksimal 50 MB, memvalidasi header MZ/PE, dan mengekstrak vektor fitur di dalam *worker subprocess* dengan batas waktu 25 detik.",
-    )
-    add_bullet(
-        doc,
-        "**Model LightGBM terlatih dari awal:** Dilatih pada 500.000 sampel latih EMBER2024 di Google Colab Ultra dengan ukuran artefak ringkas (< 15 MB) serta skema pembagian waktu bebas duplikasi SHA-256.",
-    )
-    add_bullet(
-        doc,
-        "**Antarmuka Streamlit Bahasa Indonesia dan ekspor laporan:** Menyediakan pemindaian langsung, *Safe Demo Mode* berisi 3 vektor uji asli tanpa biner *malware*, riwayat SQLite opsional, serta generator laporan HTML dan PDF luring.",
-    )
-    add_bullet(
-        doc,
-        "**Dokumen pertanggungjawaban AoL:** Laporan akhir berformat PKM-KC, *Form of Contributorship*, *Generative AI Use Declaration Form*, buku panduan pengguna, dan presentasi eksekutif beserta naskah demonstrasi 60 hingga 90 detik.",
-        space_after=6.0,
+        "Tujuan proyek ini adalah merancang dan mengimplementasikan purwarupa pemindai PE luring yang aman, ringan, terkalibrasi, dan dapat diaudit ulang secara terbuka melalui empat luaran utama. Pertama, paket Python dengan ekstraksi terisolasi pada src/appsentry/ menerima berkas .exe dan .dll berukuran maksimal 50 MB, memvalidasi header MZ dan PE, lalu mengekstrak vektor fitur di dalam *worker subprocess* dengan batas waktu 25 detik. Kedua, model *LightGBM* dilatih dari awal pada 500.000 sampel EMBER2024 di Google Colab Ultra dengan ukuran artefak di bawah 15 MB serta pembagian waktu bebas duplikasi SHA-256.",
     )
     add_body(
         doc,
-        "Seluruh skor pemindaian AppSentry merupakan estimasi risiko berbasis karakteristik statis, bukan jaminan keamanan mutlak atau bukti pasti keberadaan *malware*. Sistem dirancang sebagai penyaring pra-instalasi yang melengkapi, bukan menggantikan, perlindungan antivirus waktu-nyata pada sistem operasi.",
+        "Ketiga, antarmuka Streamlit berbahasa Indonesia menyediakan pemindaian langsung, *Safe Demo Mode* berisi 3 vektor uji asli tanpa biner *malware*, riwayat SQLite opsional, serta generator laporan HTML dan PDF luring. Keempat, seluruh pertanggungjawaban AoL disusun dalam laporan akhir PKM-KC, *Form of Contributorship*, *Generative AI Use Declaration Form*, buku panduan pengguna, dan presentasi eksekutif beserta naskah demonstrasi 60 hingga 90 detik. Seluruh skor pemindaian AppSentry merupakan estimasi risiko berbasis ciri statis, bukan jaminan keamanan mutlak atau bukti pasti keberadaan *malware*, sehingga sistem ini berperan sebagai penyaring pra-instalasi yang melengkapi antivirus waktu-nyata pada sistem operasi.",
     )
 
     # ---- BAB 2 ----
-    add_chapter_heading(doc, "BAB 2. TINJAUAN PUSTAKA DAN DESAIN ARSITEKTUR")
-    add_sub_heading(doc, "2.1 Analisis Statis Portable Executable dan Korpus EMBER2024")
+    add_chapter_heading(
+        doc,
+        "BAB 2. TINJAUAN PUSTAKA, SOLUSI YANG DITAWARKAN, DAN KETERBARUAN",
+        page_break_before=True,
+        bm_id=5,
+        bm_name="bab2",
+    )
+    add_sub_heading(doc, "2.1 Analisis Statis Portable Executable, EMBER2024, dan Pemodelan LightGBM", bm_id=6, bm_name="sec2_1")
     add_body(
         doc,
         "Analisis statis memeriksa struktur internal berkas Windows PE tanpa mengeksekusinya di sistem operasi, sehingga aman dijalankan pada tahap pra-instalasi (Anderson & Roth, 2018, serta Raff et al., 2018). Korpus EMBER2024 (Joyce et al., 2025) memperluas tolok ukur EMBER sebelumnya ke lebih dari 3,2 juta berkas dengan pembagian waktu yang ketat, ekstraktor resmi *thrember* Feature Version 3 berbasis pustaka *pefile* dan *signify*, serta *Challenge Set* berisi sampel *evasive*. Setiap berkas PE direpresentasikan sebagai vektor numerik berdimensi 2.568 yang terbagi atas 12 kelompok fitur semantik sebagaimana dirinci pada Tabel 1.",
@@ -498,47 +661,70 @@ def build_report() -> None:
         doc,
         ["Kunci Grup", "Label Bahasa Indonesia", "Dimensi", "Cakupan Sinyal Statis"],
         fg_rows,
-        [1.15, 1.85, 0.70, 3.10],
+        [2.75, 3.55, 1.85, 5.85],
         [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.LEFT],
-        font_size=9.0,
+        font_size=10.0,
     )
 
-    add_sub_heading(doc, "2.2 Pemodelan LightGBM, TreeSHAP, dan Kesenjangan Solusi")
     add_body(
         doc,
-        "Pada data tabular ribuan fitur jarang (*sparse*), algoritma *Gradient Boosted Decision Trees* seperti XGBoost (Chen & Guestrin, 2016) dan LightGBM (Ke et al., 2017) secara konsisten mengungguli model linear sederhana maupun jaringan saraf awal pada fitur biner dua dimensi (Saxe & Berlin, 2015). LightGBM dipilih karena histogram berbasis daunnya menjaga ukuran artefak model tetap ringkas (< 15 MB) dan latensi inferensi lokal di bawah satu milidetik, jauh lebih efisien dibanding *Random Forest* yang membutuhkan puluhan megabita untuk ratusan pohon dalam.",
-    )
-    add_body(
-        doc,
-        "Untuk keterbukaan keputusan (*Explainable AI*), metode TreeSHAP (Lundberg & Lee, 2017, serta Lundberg et al., 2020) menghitung kontribusi aditif eksak tiap fitur dalam waktu polinomial melalui pemanggilan bawaan LightGBM (pred_contrib=True menghasilkan 2.568 nilai fitur ditambah satu *base value*). AppSentry menjumlahkan nilai TreeSHAP per kelompok pada Tabel 1 sehingga kontribusi tetap aditif secara matematis. Dibandingkan VirusTotal (memerlukan unggahan *cloud*) atau Mobile Security Framework / MobSF (berfokus pada aplikasi seluler), AppSentry mengisi celah pemindai statis PE luring berbahasa Indonesia bagi pengguna UMKM.",
+        "Pada data tabular dengan ribuan fitur jarang (*sparse*), algoritma *Gradient Boosted Decision Trees* seperti XGBoost (Chen & Guestrin, 2016) dan *LightGBM* (Ke et al., 2017) secara konsisten mengungguli model linear sederhana maupun jaringan saraf awal pada fitur biner dua dimensi (Saxe & Berlin, 2015). *LightGBM* dipilih karena histogram berbasis daunnya menjaga ukuran artefak model di bawah 15 MB dengan latensi inferensi lokal di bawah satu milidetik, jauh lebih ringan dibanding *Random Forest* yang membutuhkan puluhan megabita untuk ratusan pohon dalam. Untuk keterbukaan keputusan (*Explainable AI*), *TreeSHAP* (Lundberg & Lee, 2017, serta Lundberg et al., 2020) menghitung kontribusi aditif eksak tiap fitur dalam waktu polinomial melalui pemanggilan bawaan *LightGBM* (pred_contrib=True menghasilkan 2.568 nilai fitur ditambah satu *base value*), lalu AppSentry menjumlahkan nilai tersebut ke dalam 12 kelompok pada Tabel 1 agar tetap aditif secara matematis.",
+        space_before=6.0,
     )
 
-    add_sub_heading(doc, "2.3 Arsitektur Sistem dan Isolasi Ekstraksi Luring")
+    add_sub_heading(doc, "2.2 Solusi yang Ditawarkan: Arsitektur Pemindai Luring AppSentry", bm_id=7, bm_name="sec2_2")
     add_body(
         doc,
-        "Berkas biner yang rusak atau sengaja dimanipulasi dapat menyebabkan *parser* PE mengalami kebocoran memori atau macet. Oleh karena itu, arsitektur AppSentry memisahkan proses pembacaan berkas ke dalam *worker subprocess* terisolasi (src/appsentry/extractor.py dan extractor_worker.py) dengan pemblokiran soket jaringan keluar, batas waktu 25 detik, dan batas ukuran unggahan 50 MB (src/appsentry/config.py). Alur pemrosesan berjalan dalam enam langkah terurut:",
-        space_after=4.0,
+        "Mengunggah *installer* usaha ke layanan *cloud* berisiko membocorkan data internal, sedangkan membaca metrik teknis antivirus berbahasa Inggris menyulitkan pelaku UMKM. Jalur tengah yang ditawarkan AppSentry adalah pemindai statis 100% luring yang memisahkan proses pembacaan biner ke dalam *worker subprocess* terisolasi pada src/appsentry/extractor.py dan extractor_worker.py dengan pemblokiran soket jaringan keluar, batas waktu 25 detik, dan batas ukuran unggahan 50 MB pada src/appsentry/config.py. Pemisahan proses ini mencegah berkas PE yang rusak atau sengaja dimanipulasi memicu kebocoran memori maupun macet pada aplikasi utama.",
     )
-    add_numbered_item(doc, 1, "**Validasi berkas (validator.py):** Memeriksa ekstensi (.exe/.dll), ukuran maksimum 50 MB, *magic bytes* MZ serta tanda tangan header PE, dan menghitung *hash* SHA-256.")
-    add_numbered_item(doc, 2, "**Ekstraksi terisolasi (extractor.py):** Menjalankan ekstraktor *thrember* v3 di *subprocess* terpisah, mengambil metadata faktual (tanda tangan *Authenticode*, entropi *section*, dan impor API sensitif), lalu segera menghapus berkas sementara.")
-    add_numbered_item(doc, 3, "**Inferensi terkalibrasi (inference.py):** Memuat model LightGBM lokal dan memetakan probabilitas mentah ke tiga tingkat risiko berdasarkan ambang validasi.")
-    add_numbered_item(doc, 4, "**Penjelasan deterministik (explainer.py):** Mengagregasi kontribusi TreeSHAP ke 12 grup fitur dan menggabungkan 3 grup penyumbang risiko terbesar dengan bukti parser PE faktual ke dalam Bahasa Indonesia tanpa API LLM eksternal.")
-    add_numbered_item(doc, 5, "**Ekspor laporan (report_gen.py):** Menghasilkan berkas audit HTML (Jinja2) dan PDF (fpdf2) luring lengkap dengan penafian (*disclaimer*) statis.")
-    add_numbered_item(doc, 6, "**Riwayat lokal opsional (history_db.py):** Menyimpan ringkasan *hash* dan tingkat risiko ke SQLite lokal hanya jika pengguna memilih opsi simpan.", space_after=6.0)
+    add_body(
+        doc,
+        "Alur pemrosesan berjalan dalam enam langkah terurut mulai dari validasi hingga ekspor laporan. Pertama, modul validator.py memeriksa ekstensi .exe atau .dll, ukuran maksimum 50 MB, *magic bytes* MZ beserta tanda tangan header PE, dan menghitung *hash* SHA-256. Kedua, extractor.py menjalankan ekstraktor *thrember* v3 di *subprocess* terpisah, mengambil metadata faktual seperti tanda tangan *Authenticode*, entropi *section*, dan impor API sensitif, lalu segera menghapus berkas sementara setelah vektor selesai dibaca.",
+    )
+    add_body(
+        doc,
+        "Ketiga, modul inference.py memuat model *LightGBM* lokal dan memetakan probabilitas mentah ke tiga tingkat risiko berdasarkan ambang validasi. Keempat, explainer.py mengagregasi kontribusi *TreeSHAP* ke 12 grup fitur dan menggabungkan 3 grup penyumbang risiko terbesar dengan bukti parser PE faktual ke dalam Bahasa Indonesia tanpa memanggil API LLM eksternal. Kelima, report_gen.py menyusun laporan audit HTML melalui Jinja2 dan PDF melalui fpdf2 lengkap dengan penafian statis, sedangkan modul keenam history_db.py menyimpan ringkasan *hash* dan tingkat risiko ke SQLite lokal hanya jika pengguna memilih opsi simpan.",
+    )
+
+    add_sub_heading(doc, "2.3 Keterbaruan (Novelty) Proyek", bm_id=8, bm_name="sec2_3")
+    add_body(
+        doc,
+        "Keterbaruan utama AppSentry terletak pada penggabungan privasi luring, keandalan klasifikasi *temporal split*, dan keterjelasan Bahasa Indonesia deterministik dalam satu perangkat ringan bagi UMKM. Pertama, seluruh ekstraksi PE dan inferensi berjalan lokal di komputer pengguna tanpa mengunggah berkas ke *cloud*, berbeda dari layanan seperti VirusTotal. Kedua, model *LightGBM* (12,07 MB) dilatih mandiri dari awal pada 500.000 sampel EMBER2024 v3 dengan partisi waktu bebas duplikasi SHA-256 dan kalibrasi ambang tiga tingkat yang menyertakan zona tengah Risiko Sedang untuk utilitas sah tanpa sertifikat digital.",
+    )
+    add_body(
+        doc,
+        "Ketiga, alih-alih bergantung pada API LLM eksternal yang membutuhkan internet dan rawan berhalusinasi, AppSentry memetakan kontribusi *TreeSHAP* 12 kelompok fitur bersama fakta parser PE secara deterministik ke dalam Bahasa Indonesia yang mudah dipahami pengguna nonteknis. Keempat, sistem menyediakan *Safe Demo Mode* berisi 3 vektor uji asli EMBER2024 tanpa menyimpan atau menjalankan biner *malware* hidup di repositori, serta melaporkan batas kemampuan statis secara jujur pada *Challenge Set*. Posisi keterbaruan AppSentry dibanding pendekatan yang sudah ada dirangkum pada Tabel 2.",
+    )
+
+    add_table_title(doc, "Tabel 2. Perbandingan AppSentry dengan Solusi Pemindaian Keamanan yang Ada")
+    style_table(
+        doc,
+        ["Solusi Pembanding", "Privasi Luring", "Fokus Windows PE", "Penjelasan Bahasa Indonesia", "Tanpa API LLM Eksternal"],
+        [
+            ["VirusTotal (Pemindai Daring)", "Tidak (Unggah Cloud)", "Ya", "Tidak (Skor Vendor)", "Ya"],
+            ["Antivirus Konvensional", "Ya", "Ya", "Terbatas (Istilah Teknis)", "Ya"],
+            ["MobSF (Analisis Seluler)", "Ya", "Tidak (Android/iOS)", "Tidak (Bahasa Inggris)", "Ya"],
+            ["Model Akademik EMBER", "Variatif (Riset)", "Ya", "Tidak (Skor Probabilitas)", "Ya"],
+            ["AppSentry (Kelompok 2)", "Ya (100% Luring)", "Ya (.exe dan .dll)", "Ya (TreeSHAP + Bukti PE)", "Ya (Deterministik)"],
+        ],
+        [3.70, 2.35, 2.45, 3.00, 2.50],
+        [WD_ALIGN_PARAGRAPH.LEFT] * 5,
+        font_size=10.0,
+    )
 
     # ---- BAB 3 ----
-    add_chapter_heading(doc, "BAB 3. TAHAP PELAKSANAAN DAN METODOLOGI")
-    add_sub_heading(doc, "3.1 Alur Kerja 7 Tahap dan Audit Pembagian Temporal")
+    add_chapter_heading(doc, "BAB 3. METODOLOGI DAN TAHAP PELAKSANAAN", page_break_before=True, bm_id=9, bm_name="bab3")
+    add_sub_heading(doc, "3.1 Alur Kerja 7 Tahap dan Audit Pembagian Temporal", bm_id=10, bm_name="sec3_1")
     add_body(
         doc,
-        "Pengembangan sistem mengikuti kerangka 7 tahap *Iterative Context Management* (ICM), mulai dari audit dataset (Tahap 01), pembandingan *baseline* (Tahap 02), penyetelan model dan kalibrasi (Tahap 03), pembangunan *pipeline* aman (Tahap 04), antarmuka MVP (Tahap 05), evaluasi uji masa depan dan studi pengguna (Tahap 06), hingga penyusunan luaran akhir PKM-KC (Tahap 07).",
+        "Pengembangan sistem mengikuti kerangka 7 tahap *Iterative Context Management* (ICM), mulai dari audit dataset pada Tahap 01, pembandingan *baseline* pada Tahap 02, penyetelan model dan kalibrasi pada Tahap 03, pembangunan *pipeline* aman pada Tahap 04, antarmuka MVP pada Tahap 05, evaluasi uji masa depan dan studi pengguna pada Tahap 06, hingga penyusunan luaran akhir PKM-KC pada Tahap 07.",
     )
     add_body(
         doc,
-        "Untuk mencegah kebocoran informasi (*data leakage*) akibat kesamaan keluarga *malware* dalam minggu kemunculan yang sama, dataset EMBER2024 Win32/Win64 dipisahkan secara kronologis murni pada notebooks/01_data_audit_temporal_split.ipynb di Google Colab Ultra *High-RAM*. Verifikasi silang memastikan 0% duplikasi *hash* SHA-256 antar partisi serta kesesuaian dimensi 2.568 antara ekstraktor lokal dan vektor pelatihan (Tabel 2).",
+        "Untuk mencegah kebocoran informasi (*data leakage*) akibat kesamaan keluarga *malware* dalam minggu kemunculan yang sama, dataset EMBER2024 Win32/Win64 dipisahkan secara kronologis murni pada notebooks/01_data_audit_temporal_split.ipynb di Google Colab Ultra *High-RAM*. Verifikasi silang memastikan 0% duplikasi *hash* SHA-256 antar partisi serta kesesuaian dimensi 2.568 antara ekstraktor lokal dan vektor pelatihan sebagaimana dirinci pada Tabel 3.",
     )
 
-    add_table_title(doc, "Tabel 2. Ringkasan Partisi Temporal Dataset EMBER2024")
+    add_table_title(doc, "Tabel 3. Ringkasan Partisi Temporal Dataset EMBER2024")
     style_table(
         doc,
         ["Partisi Dataset", "Rentang Waktu", "Jumlah Sampel", "Rasio Positif (Malware)", "Duplikasi SHA-256"],
@@ -548,14 +734,15 @@ def build_report() -> None:
             ["Uji Temporal (*Untouched Test*)", "Minggu 53 sampai 64", fmt_id_int(split_data["test_count"]), fmt_id_num(split_data["test_pos_rate"] * 100, 2) + "%", "0%"],
             ["*Challenge Set* (Sampel Sulit)", "Set Evaluasi Khusus", fmt_id_int(split_data["challenge_count"]), "100,00% (Evasif)", "0%"],
         ],
-        [1.95, 1.40, 1.15, 1.35, 0.95],
+        [3.75, 2.85, 2.30, 2.95, 2.15],
         [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.CENTER],
+        font_size=10.0,
     )
 
-    add_sub_heading(doc, "3.2 Pelatihan Bertahap di Google Colab Ultra dan Kalibrasi Ambang Tiga Tingkat")
+    add_sub_heading(doc, "3.2 Pelatihan Bertahap di Google Colab Ultra dan Kalibrasi Ambang Tiga Tingkat", bm_id=11, bm_name="sec3_2")
     add_body(
         doc,
-        "Sesuai persetujuan dosen pengampu dan aturan integritas AoL, 100% model dilatih mandiri dari awal tanpa mengunduh bobot siap pakai (thrember.download_models()). Model *baseline* (*Rule Heuristic* dan *Logistic Regression* dengan *StandardScaler*) dievaluasi pada notebooks/02_baselines_rule_logreg.ipynb, sedangkan seleksi antara *Random Forest* 50K dan *LightGBM Stage A* 50K dilakukan pada notebooks/03_main_models_tuning_calibration.ipynb. Model final LightGBM AppSentry (*Stage B*) dilatih pada seluruh 500.000 sampel latih dan berhenti otomatis melalui *early stopping* pada iterasi ke-"
+        "Sesuai persetujuan dosen pengampu dan aturan integritas AoL, 100% model dilatih mandiri dari awal tanpa mengunduh bobot siap pakai (thrember.download_models()). Model *baseline* (*Rule Heuristic* dan *Logistic Regression* dengan *StandardScaler*) dievaluasi pada notebooks/02_baselines_rule_logreg.ipynb, sedangkan seleksi antara *Random Forest* 50K dan *LightGBM Stage A* 50K dilakukan pada notebooks/03_main_models_tuning_calibration.ipynb. Model final *LightGBM* AppSentry (*Stage B*) dilatih pada seluruh 500.000 sampel latih dan berhenti otomatis melalui *early stopping* pada iterasi ke-"
         + str(meta_data["best_iteration"])
         + ", menghasilkan akurasi validasi "
         + fmt_id_num(meta_data["val_accuracy_at_0_5"] * 100, 2)
@@ -567,16 +754,16 @@ def build_report() -> None:
     )
     add_body(
         doc,
-        "Berdasarkan distribusi skor pada partisi validasi (Minggu 45 sampai 52), probabilitas mentah dikalibrasi menjadi tiga tingkat risiko yang mudah ditindaklanjuti pelaku UMKM: **Risiko Rendah** (p < 0,45, indikator statis tidak menunjukkan pola berbahaya kuat), **Risiko Sedang / Perlu Verifikasi** (0,45 <= p < 0,50, sinyal campuran misalnya utilitas sah tanpa sertifikat digital), dan **Risiko Tinggi** (p >= 0,50, kemiripan statis kuat dengan pola *malware* yang memerlukan karantina atau verifikasi ahli sebelum dipasang).",
+        "Berdasarkan distribusi skor pada partisi validasi (Minggu 45 sampai 52), probabilitas mentah dikalibrasi menjadi tiga tingkat risiko yang mudah ditindaklanjuti pelaku UMKM. Tingkat Risiko Rendah (p < 0,45) menandakan indikator statis tidak menunjukkan pola berbahaya kuat, Risiko Sedang atau Perlu Verifikasi (0,45 <= p < 0,50) menandakan sinyal campuran seperti utilitas sah tanpa sertifikat digital, dan Risiko Tinggi (p >= 0,50) menandakan kemiripan statis kuat dengan pola *malware* yang memerlukan karantina atau verifikasi ahli sebelum dipasang.",
     )
 
-    add_sub_heading(doc, "3.3 Implementasi Antarmuka Streamlit dan Verifikasi Keamanan Otomatis")
+    add_sub_heading(doc, "3.3 Implementasi Antarmuka Streamlit dan Verifikasi Keamanan Otomatis", bm_id=12, bm_name="sec3_3")
     add_body(
         doc,
-        "Antarmuka web lokal (app/streamlit_app.py) dibangun berbahasa Indonesia dengan empat tab utama: *Pindai* (unggah berkas PE atau pilih 3 skenario *Safe Demo Mode* dari sample_fixtures/), *Riwayat* (daftar pemindaian tersimpan di SQLite lokal), *Evaluasi Model* (ringkasan metrik dan grafik uji temporal), serta *Tentang & Batasan*. Sebelum evaluasi lapangan dijalankan, seluruh kontrol keamanan dan logika aplikasi diverifikasi menggunakan 17 kasus uji pytest otomatis (Tabel 3) serta pengecekan tautan repositori (_tools/links.py).",
+        "Antarmuka web lokal pada app/streamlit_app.py dibangun berbahasa Indonesia dengan empat tab utama yaitu *Pindai* (unggah berkas PE atau pilih 3 skenario *Safe Demo Mode* dari sample_fixtures/), *Riwayat* (daftar pemindaian tersimpan di SQLite lokal), *Evaluasi Model* (ringkasan metrik dan grafik uji temporal), serta *Tentang & Batasan*. Sebelum evaluasi lapangan dijalankan, seluruh kontrol keamanan dan logika aplikasi diverifikasi menggunakan 17 kasus uji pytest otomatis pada Tabel 4 serta pengecekan tautan repositori melalui _tools/links.py.",
     )
 
-    add_table_title(doc, "Tabel 3. Ringkasan Verifikasi Otomatis Kontrol Keamanan dan Fungsionalitas (17 Kasus Uji)")
+    add_table_title(doc, "Tabel 4. Ringkasan Verifikasi Otomatis Kontrol Keamanan dan Fungsionalitas (17 Kasus Uji)")
     style_table(
         doc,
         ["Modul Pengujian", "Komponen Target", "Cakupan Verifikasi dan Hasil"],
@@ -587,17 +774,17 @@ def build_report() -> None:
             ["test_report_gen.py & history_db.py", "report_gen.py, history_db.py", "Ekspor HTML/PDF beserta penafian statis serta simpan/hapus SQLite opt-in (Lulus)"],
             ["test_ui_copy_lint.py & notebooks", "app/, notebooks/", "Bebas API LLM eksternal, nol karakter terlarang, render 4 tab Streamlit via AppTest (Lulus)"],
         ],
-        [1.80, 1.55, 3.45],
+        [3.60, 3.00, 7.40],
         [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT],
-        font_size=9.0,
+        font_size=10.0,
     )
 
     # ---- BAB 4 ----
-    add_chapter_heading(doc, "BAB 4. HASIL PENGUJIAN, EVALUASI, ETIKA AI, DAN KETERBATASAN")
-    add_sub_heading(doc, "4.1 Perbandingan Kinerja Model pada 150.000 Sampel Uji Temporal")
+    add_chapter_heading(doc, "BAB 4. HASIL EKSPERIMEN, EVALUASI, ETIKA AI, DAN KETERBATASAN", page_break_before=True, bm_id=13, bm_name="bab4")
+    add_sub_heading(doc, "4.1 Perbandingan Kinerja Model pada 150.000 Sampel Uji Temporal", bm_id=14, bm_name="sec4_1")
     add_body(
         doc,
-        "Evaluasi kuantitatif final dijalankan satu kali pada 150.000 sampel uji masa depan (Minggu 53 sampai 64) melalui notebooks/04_final_eval_ablation_error_analysis.ipynb. Perbandingan penuh seluruh model *baseline*, model seleksi 50K, dan model final LightGBM AppSentry 500K disajikan pada Tabel 4.",
+        "Evaluasi kuantitatif final dijalankan satu kali pada 150.000 sampel uji masa depan (Minggu 53 sampai 64) melalui notebooks/04_final_eval_ablation_error_analysis.ipynb. Perbandingan penuh seluruh model *baseline*, model seleksi 50K, dan model final *LightGBM* AppSentry 500K disajikan pada Tabel 5.",
     )
 
     m_by_name = {item["model"]: item for item in eval_data["models"]}
@@ -626,14 +813,15 @@ def build_report() -> None:
             vals = [f"**{v}**" for v in vals]
         model_rows.append(vals)
 
-    add_table_title(doc, "Tabel 4. Perbandingan Kinerja Model pada 150.000 Sampel Uji Temporal")
+    add_table_title(doc, "Tabel 5. Perbandingan Kinerja Model pada 150.000 Sampel Uji Temporal")
     style_table(
         doc,
         ["Model", "Akurasi", "Precision", "Recall", "ROC-AUC", "PR-AUC", "FPR", "FNR", "Ukuran"],
         model_rows,
-        [1.65, 0.63, 0.63, 0.63, 0.65, 0.65, 0.62, 0.62, 0.72],
+        [3.05, 1.30, 1.60, 1.25, 1.40, 1.35, 1.20, 1.20, 1.65],
         [WD_ALIGN_PARAGRAPH.LEFT] + [WD_ALIGN_PARAGRAPH.RIGHT] * 8,
-        font_size=8.8,
+        font_size=9.0,
+        cell_pad_x=50,
     )
 
     lgb_full = m_by_name["LightGBM (AppSentry 500K)"]
@@ -641,31 +829,31 @@ def build_report() -> None:
     lgb_cm = lgb_full["confusion_matrix"]
     add_body(
         doc,
-        f"Hasil pada Tabel 4 menjawab pertanyaan penelitian pertama dan kedua dengan selisih yang jelas. *Baseline* aturan statis hanya mencapai akurasi {fmt_id_num(m_by_name['Rule Heuristic']['accuracy'] * 100, 2)}% dengan *False Positive Rate* (FPR) sangat tinggi ({fmt_id_num(m_by_name['Rule Heuristic']['fpr'] * 100, 2)}%), sehingga akan sering menandai aplikasi UMKM sah sebagai berbahaya. *Logistic Regression* menekan FPR menjadi {fmt_id_num(m_by_name['Logistic Regression']['fpr'] * 100, 2)}%, tetapi kehilangan banyak sampel berbahaya (*recall* {fmt_id_num(m_by_name['Logistic Regression']['recall_malicious'] * 100, 2)}%). Sebaliknya, **LightGBM AppSentry (500K)** mencapai akurasi **{fmt_id_num(lgb_full['accuracy'] * 100, 2)}%** (melampaui target minimal rubrik 85%), Macro-F1 {fmt_id_num(lgb_full['macro_f1'])}, ROC-AUC {fmt_id_num(lgb_full['roc_auc'])}, dan PR-AUC {fmt_id_num(lgb_full['pr_auc'])} dalam artefak {fmt_id_num(lgb_full['model_size_mb'], 2)} MB, hampir separuh ukuran *Random Forest* 50K ({fmt_id_num(rf_m['model_size_mb'], 2)} MB).",
+        f"Hasil pada Tabel 5 menjawab pertanyaan penelitian pertama dan kedua dengan selisih yang jelas. *Baseline* aturan statis hanya mencapai akurasi {fmt_id_num(m_by_name['Rule Heuristic']['accuracy'] * 100, 2)}% dengan *False Positive Rate* (FPR) sangat tinggi ({fmt_id_num(m_by_name['Rule Heuristic']['fpr'] * 100, 2)}%), sehingga akan sering menandai aplikasi UMKM sah sebagai berbahaya. *Logistic Regression* menekan FPR menjadi {fmt_id_num(m_by_name['Logistic Regression']['fpr'] * 100, 2)}%, tetapi kehilangan banyak sampel berbahaya (*recall* {fmt_id_num(m_by_name['Logistic Regression']['recall_malicious'] * 100, 2)}%). Sebaliknya, *LightGBM* AppSentry (500K) mencapai akurasi {fmt_id_num(lgb_full['accuracy'] * 100, 2)}% (melampaui target minimal rubrik 85%), Macro-F1 {fmt_id_num(lgb_full['macro_f1'])}, ROC-AUC {fmt_id_num(lgb_full['roc_auc'])}, dan PR-AUC {fmt_id_num(lgb_full['pr_auc'])} dalam artefak {fmt_id_num(lgb_full['model_size_mb'], 2)} MB, hampir separuh ukuran *Random Forest* 50K ({fmt_id_num(rf_m['model_size_mb'], 2)} MB).",
         space_before=6.0,
     )
     add_body(
         doc,
-        f"Matriks kebingungan (*confusion matrix*) pada Gambar 2 mencatat TN = {fmt_id_int(lgb_cm['tn'])}, FP = {fmt_id_int(lgb_cm['fp'])}, FN = {fmt_id_int(lgb_cm['fn'])}, dan TP = {fmt_id_int(lgb_cm['tp'])}. Dengan demikian, tingkat kesalahan positif palsu (FPR) terjaga pada {fmt_id_num(lgb_full['fpr'] * 100, 2)}% dan tingkat lolos *malware* (FNR) pada {fmt_id_num(lgb_full['fnr'] * 100, 2)}%, sementara perbandingan kurva ROC seluruh model ditunjukkan pada Gambar 1.",
+        f"Matriks kebingungan (*confusion matrix*) pada Gambar 2 mencatat TN = {fmt_id_int(lgb_cm['tn'])}, FP = {fmt_id_int(lgb_cm['fp'])}, FN = {fmt_id_int(lgb_cm['fn'])}, dan TP = {fmt_id_int(lgb_cm['tp'])}. Tingkat kesalahan positif palsu (FPR) terjaga pada {fmt_id_num(lgb_full['fpr'] * 100, 2)}% dan tingkat lolos *malware* (FNR) pada {fmt_id_num(lgb_full['fnr'] * 100, 2)}%, sementara perbandingan kurva ROC seluruh model ditunjukkan pada Gambar 1.",
     )
 
     add_figure(
         doc,
         PLOTS_DIR / "roc_curves.png",
         "Gambar 1. Perbandingan kurva ROC seluruh model pada 150.000 sampel uji temporal EMBER2024.",
-        width_in=4.70,
+        width_cm=12.5,
     )
     add_figure(
         doc,
         PLOTS_DIR / "confusion_matrix_lgb.png",
         "Gambar 2. Confusion Matrix LightGBM AppSentry (500K) pada set uji temporal 150.000 sampel.",
-        width_in=4.00,
+        width_cm=10.5,
     )
 
-    add_sub_heading(doc, "4.2 Uji Ablasi Fitur, Interpretabilitas TreeSHAP, dan Challenge Set")
+    add_sub_heading(doc, "4.2 Uji Ablasi Fitur, Interpretabilitas TreeSHAP, dan Challenge Set", bm_id=15, bm_name="sec4_2")
     add_body(
         doc,
-        "Untuk memverifikasi kelompok fitur mana yang paling menentukan ketepatan klasifikasi, dilakukan uji ablasi dengan menihilkan (*zero-masking*) masing-masing grup fitur utama pada 150.000 sampel uji (Tabel 5). Menghapus kelompok *section* menurunkan akurasi paling tajam sebesar -2,05% (ke 0,9572), diikuti kelompok *imports* sebesar -1,53% (ke 0,9624), *authenticode* sebesar -0,53% (ke 0,9724), dan *pefilewarnings* sebesar -0,23% (ke 0,9754).",
+        "Untuk memverifikasi kelompok fitur mana yang paling menentukan ketepatan klasifikasi, dilakukan uji ablasi dengan menihilkan (*zero-masking*) masing-masing grup fitur utama pada 150.000 sampel uji (Tabel 6). Menghapus kelompok *section* menurunkan akurasi paling tajam sebesar -2,05% (ke 0,9572), diikuti kelompok *imports* sebesar -1,53% (ke 0,9624), *authenticode* sebesar -0,53% (ke 0,9724), dan *pefilewarnings* sebesar -0,23% (ke 0,9754).",
     )
 
     ab_rows = []
@@ -680,18 +868,19 @@ def build_report() -> None:
             f"{fmt_id_num(delta, 2)}%",
         ])
 
-    add_table_title(doc, "Tabel 5. Hasil Uji Ablasi Kelompok Fitur Statis (Zero-Masking pada 150.000 Sampel Uji)")
+    add_table_title(doc, "Tabel 6. Hasil Uji Ablasi Kelompok Fitur Statis (Zero-Masking pada 150.000 Sampel Uji)")
     style_table(
         doc,
         ["Kelompok Fitur Dinihilkan", "Akurasi Test", "ROC-AUC", "Perubahan Akurasi vs. Penuh"],
         ab_rows,
-        [2.05, 1.30, 1.30, 2.15],
+        [4.20, 2.60, 2.60, 4.60],
         [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT, WD_ALIGN_PARAGRAPH.RIGHT],
+        font_size=10.0,
     )
 
     add_body(
         doc,
-        "Perbandingan antara Tabel 5 dan agregasi magnitudo TreeSHAP global pada Gambar 3 memberi wawasan penting. Secara rata-rata magnitudo log-odds pada 2.000 sampel uji, kelompok *header*, *section*, *pefilewarnings*, dan *authenticode* menempati peringkat teratas karena aktif hampir di setiap keputusan pohon, sedangkan saat dinihilkan secara penuh, kelompok *section* dan *imports* memberi dampak terbesar terhadap pembalikan akurasi akhir karena membawa sinyal perilaku API Windows dan tingkat kompresi biner.",
+        "Perbandingan antara Tabel 6 dan agregasi magnitudo *TreeSHAP* global pada Gambar 3 menunjukkan perbedaan antara frekuensi pemakaian fitur dan dampak pembalikan keputusan. Secara rata-rata magnitudo *log-odds* pada 2.000 sampel uji, kelompok *header*, *section*, *pefilewarnings*, dan *authenticode* menempati peringkat teratas karena aktif hampir di setiap percabangan pohon. Sebaliknya, ketika dinihilkan penuh, kelompok *section* dan *imports* memberi dampak terbesar terhadap akurasi akhir karena membawa sinyal perilaku API Windows dan tingkat kompresi biner.",
         space_before=6.0,
     )
 
@@ -699,16 +888,16 @@ def build_report() -> None:
         doc,
         PLOTS_DIR / "shap_group_importance.png",
         "Gambar 3. Rata-rata magnitudo nilai TreeSHAP per kelompok fitur EMBER2024 pada sampel uji.",
-        width_in=4.70,
+        width_cm=12.5,
     )
 
     chal = eval_data["challenge_set"]
     add_body(
         doc,
-        f"Pada pengujian EMBER2024 *Challenge Set* ({fmt_id_int(chal['samples'])} sampel biner yang dikemas atau disamarkan secara agresif), model mencatat akurasi dan *recall* {fmt_id_num(chal['accuracy'] * 100, 2)}%. Penurunan performa ini didokumentasikan secara transparan sebagai batas bawaan deteksi statis tanpa eksekusi dinamis (*sandbox*), karena *payload* berbahaya tersembunyi di balik *packer* atau enkripsi hingga program dijalankan.",
+        f"Pada pengujian EMBER2024 *Challenge Set* ({fmt_id_int(chal['samples'])} sampel biner yang dikemas atau disamarkan secara agresif), model mencatat akurasi dan *recall* {fmt_id_num(chal['accuracy'] * 100, 2)}%. Penurunan performa ini dicatat secara transparan sebagai batas bawaan deteksi statis tanpa eksekusi dinamis (*sandbox*), karena *payload* berbahaya tersembunyi di balik *packer* atau enkripsi hingga program dijalankan.",
     )
 
-    add_sub_heading(doc, "4.3 Validasi Lapangan: Biner Windows Bersih dan Studi Pemahaman Pengguna")
+    add_sub_heading(doc, "4.3 Validasi Lapangan: Biner Windows Bersih dan Studi Pemahaman Pengguna", bm_id=16, bm_name="sec4_3")
     if benign_data and benign_data.get("valid_scanned", 0) > 0:
         benign_text = (
             f"Pengujian luring pada {benign_data['valid_scanned']} aplikasi Windows bersih menghasilkan "
@@ -718,8 +907,8 @@ def build_report() -> None:
         )
     else:
         benign_text = (
-            "**Uji Biner Windows Bersih (20 sampai 30 Utilitas UMKM):** [MENUNGGU DATA NYATA]. "
-            "Skrip terotomatisasi (_tools/run_benign_pe_test.py) telah disiapkan untuk mengukur FPR lokal dan latensi milidetik pada *installer* aplikasi kasir, pembaca PDF, serta utilitas perkantoran Windows sah setelah pengumpulan berkas di lapangan selesai."
+            "Uji biner Windows bersih pada 20 sampai 30 utilitas UMKM berstatus [MENUNGGU DATA NYATA]. "
+            "Skrip terotomatisasi pada _tools/run_benign_pe_test.py telah disiapkan untuk mengukur FPR lokal dan latensi milidetik pada *installer* aplikasi kasir, pembaca PDF, serta utilitas perkantoran Windows sah setelah pengumpulan berkas di lapangan selesai."
         )
     add_body(doc, benign_text)
 
@@ -732,55 +921,45 @@ def build_report() -> None:
         )
     else:
         study_text = (
-            "**Studi Pemahaman Pengguna Non-Teknis (10 sampai 15 Responden):** [MENUNGGU DATA NYATA]. "
-            "Tiga pasang sampel laporan (docs/study_samples/ untuk Risiko Rendah, Sedang, dan Tinggi) beserta skrip agregasi (_tools/analyze_user_study.py) telah diekspor agar perbandingan pemahaman antara keluaran teknis mentah dan laporan Bahasa Indonesia AppSentry dapat diukur secara objektif."
+            "Studi pemahaman pengguna non-teknis pada 10 sampai 15 responden juga berstatus [MENUNGGU DATA NYATA]. "
+            "Tiga pasang sampel laporan pada docs/study_samples/ untuk Risiko Rendah, Sedang, dan Tinggi beserta skrip agregasi _tools/analyze_user_study.py telah diekspor agar perbandingan pemahaman antara keluaran teknis mentah dan laporan Bahasa Indonesia AppSentry dapat diukur secara objektif."
         )
     add_body(doc, study_text)
 
-    add_sub_heading(doc, "4.4 Analisis Etika AI, Privasi, dan Keterbatasan Teknis")
+    add_sub_heading(doc, "4.4 Analisis Etika AI, Privasi, dan Keterbatasan Teknis", bm_id=17, bm_name="sec4_4")
     add_body(
         doc,
-        "Penerapan kecerdasan buatan pada keamanan perangkat lunak memiliki dampak kesalahan yang tidak simetris serta tanggung jawab privasi yang tinggi. Kelompok mengidentifikasi empat pertimbangan etika dan batasan teknis utama:",
-        space_after=4.0,
+        "Penerapan kecerdasan buatan pada keamanan perangkat lunak memiliki dampak kesalahan yang tidak simetris serta tanggung jawab privasi yang tinggi. Kesalahan *false negative* berisiko membuat pelaku UMKM memasang *ransomware* atau pencuri data kasir, sedangkan *false positive* dapat menandai aplikasi kasir lokal sah yang belum memiliki sertifikat digital *Authenticode* sebagai mencurigakan. Oleh karena itu, zona tengah Risiko Sedang (0,45 <= p < 0,50) dirancang agar pengguna memeriksa penerbit resmi sebelum memasang aplikasi.",
     )
-    add_bullet(
+    add_body(
         doc,
-        "**Dampak asimetris False Negative dan False Positive:** *False negative* berisiko membuat pelaku UMKM memasang *ransomware* atau pencuri data kasir, sedangkan *false positive* dapat menandai aplikasi kasir lokal sah yang belum memiliki sertifikat digital *Authenticode* sebagai mencurigakan. Zona tengah Risiko Sedang (0,45 <= p < 0,50) dirancang agar pengguna memeriksa penerbit resmi sebelum mengambil keputusan.",
+        "Dari sisi privasi (*Privacy by Design*), seluruh proses ekstraksi dan inferensi berjalan luring tanpa koneksi internet, berkas unggahan langsung dihapus setelah vektor fitur selesai diekstrak, dan penyimpanan riwayat *hash* ke SQLite bersifat opsional atas persetujuan pengguna. Selain itu, sesuai temuan *Challenge Set* (44,21%), analisis statis tidak dapat membongkar *payload* terenkripsi saat *runtime*, dan kompiler baru pasca-2024 dapat menggeser skor. Untuk menjaga batas ini, AppSentry menampilkan peringatan eksplisit pada entropi *section* tinggi serta menegaskan perannya sebagai pelengkap antivirus waktu-nyata.",
     )
-    add_bullet(
+    add_body(
         doc,
-        "**Privasi dan keamanan data UMKM (Privacy by Design):** Seluruh proses ekstraksi dan inferensi berjalan luring tanpa koneksi internet, berkas unggahan langsung dihapus setelah vektor fitur selesai diekstrak, dan penyimpanan riwayat *hash* ke SQLite bersifat opsional atas persetujuan pengguna.",
-    )
-    add_bullet(
-        doc,
-        "**Biner terkompresi (packed) dan pergeseran distribusi (concept drift):** Sesuai temuan *Challenge Set* (44,21%), analisis statis tidak dapat membongkar *payload* terenkripsi saat *runtime*, dan kompiler baru pasca-2024 dapat menggeser skor. AppSentry menandai entropi *section* tinggi sebagai peringatan eksplisit dan menegaskan perannya sebagai pelengkap antivirus waktu-nyata.",
-    )
-    add_bullet(
-        doc,
-        "**Tata kelola Generative AI (AI Use Type: Partial):** Penggunaan asisten AI generatif dibatasi maksimal 50% hanya untuk penulisan skrip, pembenahan kode, dan perapian tata letak dokumen, sementara perancangan arsitektur, pelatihan model Colab Ultra, evaluasi metrik, dan seluruh angka eksperimen diverifikasi langsung oleh anggota kelompok serta dicatat pada docs/AI_USAGE_LOG.md.",
-        space_after=6.0,
+        "Dalam tata kelola *Generative AI* (*AI Use Type: Partial*), pemakaian asisten AI generatif dibatasi maksimal 50% hanya untuk penulisan skrip, pembenahan kode, dan perapian tata letak dokumen. Perancangan arsitektur, pelatihan model di Google Colab Ultra, evaluasi metrik, serta verifikasi seluruh angka eksperimen dilakukan langsung oleh anggota kelompok dan dicatat pada docs/AI_USAGE_LOG.md.",
     )
 
     # ---- BAB 5 ----
-    add_chapter_heading(doc, "BAB 5. PENUTUP")
-    add_sub_heading(doc, "5.1 Kesimpulan")
+    add_chapter_heading(doc, "BAB 5. PENUTUP", page_break_before=True, bm_id=18, bm_name="bab5")
+    add_sub_heading(doc, "5.1 Kesimpulan", bm_id=19, bm_name="sec5_1")
     add_body(
         doc,
-        "AppSentry membuktikan bahwa deteksi risiko *malware* statis berakurasi tinggi dapat dijalankan secara luring di perangkat berspesifikasi terbatas tanpa mengirim dokumen usaha ke layanan pihak ketiga. Dilatih dari awal pada 500.000 sampel EMBER2024 dan diuji pada 150.000 sampel masa depan bebas kebocoran data, model LightGBM (12,07 MB) mencapai akurasi **97,77%**, ROC-AUC **0,9976**, PR-AUC **0,9971**, dan FPR **1,13%** (melampaui target minimal 85% serta seluruh *baseline* pembanding).",
+        "AppSentry membuktikan bahwa deteksi risiko *malware* statis berakurasi tinggi dapat dijalankan secara luring di komputer berspesifikasi terbatas tanpa mengirim berkas usaha ke layanan pihak ketiga. Dilatih dari awal pada 500.000 sampel EMBER2024 dan diuji pada 150.000 sampel masa depan bebas kebocoran data, model *LightGBM* (12,07 MB) mencapai akurasi 97,77%, ROC-AUC 0,9976, PR-AUC 0,9971, dan FPR 1,13%, melampaui target minimal 85% serta seluruh *baseline* pembanding.",
     )
     add_body(
         doc,
-        "Integrasi antara *worker subprocess* terisolasi, uji ablasi fitur yang mengonfirmasi peran *section* (-2,05%) dan *imports* (-1,53%), serta penerjemahan nilai TreeSHAP deterministik ke dalam Bahasa Indonesia menjawab kebutuhan UMKM Indonesia pada konteks SDG 9 (hambatan adopsi teknologi). Seluruh kode sumber, 17 kasus uji otomatis, antarmuka Streamlit *Safe Demo Mode*, dan protokol validasi lapangan siap untuk tahap pengumpulan data nyata di lapangan.",
+        "Kombinasi *worker subprocess* terisolasi, uji ablasi yang mengonfirmasi peran *section* (-2,05%) dan *imports* (-1,53%), serta penerjemahan nilai *TreeSHAP* deterministik ke dalam Bahasa Indonesia menjawab kebutuhan UMKM pada konteks SDG 9 poin v sekaligus mengakui batas statis sebesar 44,21% pada *Challenge Set*. Seluruh kode sumber, 17 kasus uji otomatis, antarmuka Streamlit *Safe Demo Mode*, dan protokol validasi lapangan siap digunakan untuk pengumpulan data nyata pada 20 sampai 30 utilitas Windows bersih serta 10 sampai 15 responden pengguna.",
     )
 
-    add_sub_heading(doc, "5.2 Saran Pengembangan")
+    add_sub_heading(doc, "5.2 Saran Pengembangan", bm_id=20, bm_name="sec5_2")
     add_body(
         doc,
-        "Pengembangan berikutnya diarahkan pada penyelesaian pengumpulan uji biner bersih lintas 20 hingga 30 aplikasi kasir dan utilitas lokal Indonesia untuk kalibrasi daftar penerbit tepercaya (*allowlist*), integrasi pemeriksaan sertifikat lokal sistem Windows (certutil), serta pemaketan eksekusi tunggal Windows (*installer*) agar pelaku UMKM dapat menjalankan AppSentry tanpa instalasi Python manual.",
+        "Pengembangan berikutnya diarahkan pada penyelesaian pengumpulan uji biner bersih lintas 20 hingga 30 aplikasi kasir dan utilitas lokal Indonesia untuk kalibrasi daftar penerbit tepercaya (*allowlist*), integrasi pemeriksaan sertifikat lokal sistem Windows (*certutil*), serta pemaketan eksekusi tunggal Windows (*installer*) agar pelaku UMKM dapat menjalankan AppSentry tanpa instalasi Python manual.",
     )
 
     # ---- DAFTAR PUSTAKA ----
-    add_chapter_heading(doc, "DAFTAR PUSTAKA")
+    add_chapter_heading(doc, "DAFTAR PUSTAKA", page_break_before=True, bm_id=21, bm_name="daftar_pustaka")
     refs = [
         "Anderson, H. S., Kharkar, A., Filar, B., Evans, D., & Roth, P. (2018). Learning to evade static PE machine learning malware models via reinforcement learning. *arXiv*. https://arxiv.org/abs/1801.08917",
         "Anderson, H. S., & Roth, P. (2018). EMBER: An open dataset for training static PE malware machine learning models. *arXiv*. https://arxiv.org/abs/1804.04637",
@@ -802,28 +981,55 @@ def build_report() -> None:
     for ref in refs:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        p.paragraph_format.left_indent = Inches(0.40)
-        p.paragraph_format.first_line_indent = Inches(-0.40)
+        p.paragraph_format.left_indent = Cm(1.0)
+        p.paragraph_format.first_line_indent = Cm(-1.0)
         p.paragraph_format.space_before = Pt(0)
-        p.paragraph_format.space_after = Pt(3.5)
-        p.paragraph_format.line_spacing = 1.12
-        add_rich_runs(p, ref, size=9.0, color=INK)
+        p.paragraph_format.space_after = Pt(6.0)
+        p.paragraph_format.line_spacing = 1.15
+        add_rich_runs(p, ref, size=12.0, color=BLACK)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(OUT_PATH))
 
     # ---- SELF-LINT ----
     verify_doc = Document(str(OUT_PATH))
-    sec_v = verify_doc.sections[0]
-    assert round(sec_v.page_width.inches, 2) == 8.50, f"Unexpected page width: {sec_v.page_width.inches}"
-    assert round(sec_v.page_height.inches, 2) == 11.00, f"Unexpected page height: {sec_v.page_height.inches}"
+    assert len(verify_doc.sections) == 3, f"Expected 3 sections, got {len(verify_doc.sections)}"
+    for idx, sec_v in enumerate(verify_doc.sections):
+        assert round(sec_v.page_width.cm, 2) == 21.00, f"Sec {idx} width: {sec_v.page_width.cm}"
+        assert round(sec_v.page_height.cm, 2) == 29.70, f"Sec {idx} height: {sec_v.page_height.cm}"
+        assert round(sec_v.left_margin.cm, 2) == 4.00, f"Sec {idx} left margin: {sec_v.left_margin.cm}"
+        assert round(sec_v.right_margin.cm, 2) == 3.00, f"Sec {idx} right margin: {sec_v.right_margin.cm}"
+        assert round(sec_v.top_margin.cm, 2) == 3.00, f"Sec {idx} top margin: {sec_v.top_margin.cm}"
+        assert round(sec_v.bottom_margin.cm, 2) == 3.00, f"Sec {idx} bottom margin: {sec_v.bottom_margin.cm}"
+
+    # Verify cover footer is unnumbered, TOC footer is lowerRoman, body footer is decimal
+    assert not verify_doc.sections[0].footer.paragraphs[0].text.strip()
+    assert not verify_doc.sections[0].footer.paragraphs[0]._p.xpath(".//w:instrText")
+    for sec_idx, expected_fmt in ((1, "lowerRoman"), (2, "decimal")):
+        sec_chk = verify_doc.sections[sec_idx]
+        pg_nodes = sec_chk._sectPr.xpath("./w:pgNumType")
+        assert len(pg_nodes) == 1, f"Sec {sec_idx}: expected 1 w:pgNumType"
+        assert pg_nodes[0].get(qn("w:fmt")) == expected_fmt
+        assert pg_nodes[0].get(qn("w:start")) == "1"
+        fp_chk = sec_chk.footer.paragraphs[0]
+        assert fp_chk.alignment == WD_ALIGN_PARAGRAPH.RIGHT
+        for r in fp_chk.runs:
+            assert r.font.name == "Times New Roman"
+            assert r.font.size == Pt(12.0)
 
     full_text = "\n".join(p.text for p in verify_doc.paragraphs)
     for p in verify_doc.paragraphs:
+        if p.alignment == WD_ALIGN_PARAGRAPH.JUSTIFY:
+            assert p.paragraph_format.line_spacing == 1.5, f"Expected 1.5 spacing on: {p.text[:40]}"
+            for r in p.runs:
+                if r.text.strip():
+                    assert r.font.size == Pt(12.0), f"Expected 12pt on justified run: {r.text[:30]}"
         for r in p.runs:
             if r.text.strip():
                 assert r.font.name == "Times New Roman", f"Non-TNR font in paragraph: {r.font.name}"
     for t in verify_doc.tables:
+        tbl_w = int(t._tbl.tblPr.find(qn("w:tblW")).get(qn("w:w")))
+        assert tbl_w <= 7950, f"Table width {tbl_w} dxa exceeds 14.0 cm (7937 dxa)"
         for r in t.rows:
             for c in r.cells:
                 full_text += "\n" + c.text
@@ -849,7 +1055,7 @@ def build_report() -> None:
         bdr_nodes = t._tbl.tblPr.xpath("./w:tblBorders/*")
         assert len(bdr_nodes) == 6
         for bn in bdr_nodes:
-            assert bn.get(qn("w:color")) == "b0b8c1", f"Unexpected border color: {bn.get(qn('w:color'))}"
+            assert bn.get(qn("w:color")) == "000000", f"Unexpected border color: {bn.get(qn('w:color'))}"
 
     print(f"Built {OUT_PATH} | tables={len(verify_doc.tables)} | w:shd={shd_count} | lint=PASS")
 
