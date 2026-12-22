@@ -50,7 +50,7 @@ def _apply_resource_limits() -> None:
     try:
         import resource
 
-        mem_limit = 2 * 1024 * 1024 * 1024  # 2 GB virtual address cap
+        mem_limit = 4 * 1024 * 1024 * 1024  # 4 GB virtual address cap for large PE arrays
         resource.setrlimit(resource.RLIMIT_AS, (mem_limit, mem_limit))
         resource.setrlimit(resource.RLIMIT_CPU, (25, 25))
     except Exception:

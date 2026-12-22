@@ -1060,7 +1060,11 @@ def build_deck() -> None:
         prs,
         "Purwarupa luring terverifikasi dan kesiapan validasi lapangan",
         (
-            f"18/18 uji otomatis, {study_data['n_participants']} responden kuesioner, dan 5 penguji langsung purwarupa selesai. Uji biner bersih siap dijalankan."
+            (
+                f"18/18 uji otomatis, {study_data['n_participants']} responden kuesioner, 5 penguji langsung, dan {benign_data['valid_scanned']} utilitas Windows bersih selesai."
+                if benign_data and benign_data.get("valid_scanned", 0) > 0
+                else f"18/18 uji otomatis, {study_data['n_participants']} responden kuesioner, dan 5 penguji langsung purwarupa selesai. Uji biner bersih siap dijalankan."
+            )
             if has_study
             else "Seluruh modul lolos uji otomatis, sedangkan pengumpulan data lapangan disiapkan tanpa angka buatan."
         ),
@@ -1088,10 +1092,16 @@ def build_deck() -> None:
     if benign_data and benign_data.get("valid_scanned", 0) > 0:
         benign_status = "Data terkumpul"
         benign_pill_bg, benign_pill_fg = ACCENT_SOFT, ACCENT
+        b_med = int(benign_data.get("medium_flags", 0))
+        b_fp_txt = (
+            f"{fmt_id_num((benign_data.get('false_positive_rate') or 0.0) * 100, 2)}% ({benign_data.get('false_positives_high', 0)} Tinggi, {b_med} Sedang)"
+            if b_med > 0
+            else f"{fmt_id_num((benign_data.get('false_positive_rate') or 0.0) * 100, 2)}% ({benign_data.get('false_positives_high', 0)} positif palsu)"
+        )
         benign_rows = [
             ("Jumlah sampel", f"{benign_data['valid_scanned']} utilitas Windows bersih", "id-ID"),
-            ("FPR lokal terukur", f"{fmt_id_num((benign_data.get('false_positive_rate') or 0.0) * 100, 2)}% ({benign_data.get('false_positives_high', 0)} positif palsu)", "id-ID"),
-            ("Rata-rata latensi", f"{benign_data.get('avg_total_ms', 0)} ms per berkas", "id-ID"),
+            ("FPR lokal terukur", b_fp_txt, "id-ID"),
+            ("Rata-rata latensi", f"{fmt_id_num(benign_data.get('avg_total_ms') or 0.0, 1)} ms per berkas", "id-ID"),
         ]
     else:
         benign_status = "Belum ada data"
@@ -1199,9 +1209,13 @@ def build_deck() -> None:
         "LightGBM 500K meraih akurasi 97,77%, ROC-AUC 0,9976, dan FPR 1,13% pada uji masa depan.",
         "Isolasi subprocess 25 detik dan TreeSHAP menghasilkan panduan Bahasa Indonesia luring.",
         (
-            f"Studi {study_data['n_participants']} responden: {fmt_id_num(study_data.get('sample_accuracy', {}).get('overall', {}).get('pct', 0.0), 1)}% tepat dan {fmt_id_num(study_data['appsentry_preference_pct'], 1)}% pilih AppSentry, sisa uji biner bersih."
-            if has_study
-            else "Langkah berikutnya: lengkapi 20 sampai 30 uji biner bersih UMKM dan 10 sampai 15 respons studi pengguna."
+            f"Studi {study_data['n_participants']} responden ({fmt_id_num(study_data.get('sample_accuracy', {}).get('overall', {}).get('pct', 0.0), 1)}% tepat, {fmt_id_num(study_data['appsentry_preference_pct'], 1)}% pilih AppSentry) & uji {benign_data['valid_scanned']} PE bersih (FPR {fmt_id_num((benign_data.get('false_positive_rate') or 0.0) * 100, 2)}%)."
+            if has_study and benign_data and benign_data.get("valid_scanned", 0) > 0
+            else (
+                f"Studi {study_data['n_participants']} responden: {fmt_id_num(study_data.get('sample_accuracy', {}).get('overall', {}).get('pct', 0.0), 1)}% tepat dan {fmt_id_num(study_data['appsentry_preference_pct'], 1)}% pilih AppSentry, sisa uji biner bersih."
+                if has_study
+                else "Langkah berikutnya: lengkapi 20 sampai 30 uji biner bersih UMKM dan 10 sampai 15 respons studi pengguna."
+            )
         ),
     ]
     for idx, line in enumerate(outcomes):
@@ -1286,7 +1300,12 @@ def build_deck() -> None:
             s11,
             "Seluruh kontrol keamanan dan kode sudah lolos 18 dari 18 pengujian pytest serta 49 tautan repositori tanpa ada yang rusak. Menariknya, meski file yang dipindai adalah installer Windows PE, aplikasi AppSentry sendiri murni Python sehingga jalan lintas OS dan bisa langsung saya demo di laptop Arch Linux lewat perintah streamlit run app/streamlit_app.py. Saat demo 60 sampai 90 detik nanti, tunjukkan badge offline, jalankan Mode Demo Aman untuk sampel Risiko Tinggi lalu Risiko Rendah, buka grafik TreeSHAP, lalu tunjukkan ekspor HTML atau PDF serta riwayat SQLite opsional.\n\n"
             "Untuk validasi manusia, studi pemahaman terhadap 18 responden dewasa lewat Google Forms dengan 100 persen persetujuan mencatat akurasi keputusan 88,9 persen, termasuk 100 persen tepat di Risiko Tinggi dan 94,4 persen di Risiko Sedang. Skor keterpahaman naik dari 2,33 ke 3,56 atau plus 1,22 poin, kejelasan langkah naik dari 2,67 ke 3,39, dan 72,2 persen memilih format AppSentry. Sementara 27,8 persen yang memilih format mentah sejalan dengan keberadaan 3 responden berlatar teknik yang memang terbiasa membaca angka probabilitas serta tampilan Google Forms yang masih berupa teks polos.\n\n"
-            "Secara terpisah dari kuesioner itu, Nathan juga mengumpulkan review pemakaian langsung dari 5 penguji yaitu Michael, Hugo, Devon, Joel, dan Anto. Kelimanya menilai purwarupa ini berguna dan Anto menyebut laporan pemindaiannya cukup jelas dibaca, tapi ada tiga masukan jujur yang bagus buat kita kembangkan. Ada 3 dari 5 penguji yang merasa batas unggah 50 MB kurang besar untuk installer gim atau aplikasi berat, 2 dari 5 penguji bilang setup Git dan Python agak susah untuk orang non-IT, dan 1 penguji merasa alur harian masih repot karena harus membuka aplikasi manual. Itu alasan di saran pengembangan kita memprioritaskan installer Windows satu klik, pemindaian path lokal langsung tanpa batas unggah browser, dan pintasan klik kanan. Adapun uji lapangan 20 sampai 30 file Windows bersih masih berstatus belum ada data karena tidak ada angka yang kami rekayasa.",
+            "Secara terpisah dari kuesioner itu, Nathan juga mengumpulkan review pemakaian langsung dari 5 penguji yaitu Michael, Hugo, Devon, Joel, dan Anto. Kelimanya menilai purwarupa ini berguna dan Anto menyebut laporan pemindaiannya cukup jelas dibaca, tapi ada tiga masukan jujur yang bagus buat kita kembangkan. Ada 3 dari 5 penguji yang merasa batas unggah 50 MB kurang besar untuk installer gim atau aplikasi berat, 2 dari 5 penguji bilang setup Git dan Python agak susah untuk orang non-IT, dan 1 penguji merasa alur harian masih repot karena harus membuka aplikasi manual. Itu alasan di saran pengembangan kita memprioritaskan installer Windows satu klik, pemindaian path lokal langsung tanpa batas unggah browser, dan pintasan klik kanan. "
+            + (
+                f"Selain itu, uji lapangan lokal pada {benign_data['valid_scanned']} utilitas Windows bersih resmi juga sudah selesai dengan FPR lokal {fmt_id_num((benign_data.get('false_positive_rate') or 0.0) * 100, 2)} persen ({benign_data.get('false_positives_high', 0)} positif palsu Risiko Tinggi) dan rata-rata waktu pemindaian {fmt_id_num(benign_data.get('avg_total_ms') or 0.0, 1)} milidetik per berkas."
+                if benign_data and benign_data.get("valid_scanned", 0) > 0
+                else "Adapun uji lapangan 20 sampai 30 file Windows bersih masih berstatus belum ada data karena tidak ada angka yang kami rekayasa."
+            ),
         ),
         (
             s12,

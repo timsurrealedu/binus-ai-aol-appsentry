@@ -2,12 +2,11 @@
 
 | Deliverable | Path | Status | Notes |
 | :--- | :--- | :--- | :--- |
+| Source Code & User Manual | `src/appsentry/`, `app/`, `models/`, `sample_fixtures/`, `docs/USER_MANUAL.md` | Ready | Isolated 25s subprocess PE extractor, `OPENBLAS_NUM_THREADS=1` + 4 GB virtual cap, `18/18` pytest |
 | PKM-KC Proposal (Revised) | `Group2_AppSentry_Proposal.docx` | Ready | 5 pages, SDG 9.v grounded, transparent tables (`w:shd=0`) |
-| PKM-KC Final Report | `docs/Group2_AppSentry_Final_Report_PKMKC.docx` | Ready | PKM-KC 2026 layout: A4, 4-3-3-3 cm margins, TNR 12 pt, 1.15 line spacing, centered two-line `BAB` headings, 1.27 cm first-line paragraph indents, Daftar Isi Roman `i`, bottom-right Arabic footer, transparent `#000000` tables, explicit Solusi & Novelty sections in Timmy's formal academic voice |
-| Executive Presentation (12 Slides) | `docs/Group2_AppSentry_Presentation.pptx` | Ready | 16:9 Bahasa Indonesia deck, Timmy's Touch v6.4.3 same-polarity Morning Fjord theme, Newsreader + DM Sans, full 7-section coverage |
-| Live Demo Script (60–90s) | `docs/DEMO_SCRIPT_60_90S.md` | Ready | Covers offline guarantee, Safe Demo Mode, TreeSHAP & PDF/HTML export |
-| Generative AI Declaration Form | `docs/Group2_Generative_AI_Declaration.docx` | Ready | `Partial Use (<= 50%)`, pre-filled from `docs/AI_USAGE_LOG.md` |
-| Form of Contributorship | `docs/Group2_Form_of_Contributorship.docx` | Ready | `50% / 25% / 25%` split (Timothy core lead + Nathan Windows PR #1 `9dacfec` + shared Stage 06/review/presentation), awaiting signatures |
-| Stage 06 Field Scripts & Study | `_tools/run_benign_pe_test.py`, `_tools/analyze_user_study.py`, `user_study_summary.json` | Partial (`n=18` done) | 18-respondent user study completed and compiled into report + deck; 20–30 clean Windows PE scan still pending |
-
-> **ICM Gate Note:** The 18-respondent user study is completed and compiled into the final report and presentation (`88,9%` decision accuracy, `+1,22` understandability delta, `72,2%` preference for AppSentry). `stages/06_evaluation-study/output/check.md` and `stages/07_deliverables/output/check.md` are intentionally **not** marked `pass` until the remaining 20–30 clean Windows PE local scan (`benign_pe_results.json`) is collected and re-compiled.
+| PKM-KC Final Report | `docs/Group2_AppSentry_Final_Report_PKMKC.docx` | Ready | PKM-KC 2026 layout, includes 150K temporal eval, 18-respondent user study, and 28 clean PE scan (`FPR 14,29%`) |
+| Executive Presentation (12 Slides) | `docs/Group2_AppSentry_Presentation.pptx` | Ready | 16:9 Bahasa Indonesia deck, Morning Fjord theme, Slide 11–12 updated with 28 clean PE scan metrics |
+| Live Demo Script (60–90s) | `docs/DEMO_SCRIPT_60_90S.md` | Ready | Arch launch command, offline badge, Safe Demo Mode, optional `procexp64.exe`/`7zFM.exe` live scan, HTML/PDF export |
+| Generative AI Declaration Form | `docs/Group2_Generative_AI_Declaration.docx` | Ready (Signed) | 1 page, `Partial Use (<= 50%)`, 3 verified team signatures embedded (`23 Desember 2026`) |
+| Form of Contributorship | `docs/Group2_Form_of_Contributorship.docx` | Ready (Signed) | 1 page, `50% / 25% / 25%` split (PR #1 `9dacfec` + 5 testers + 18-respondent study), 3 verified team signatures embedded |
+| Stage 06 Evaluation & Study | `stages/06_evaluation-study/output/benign_pe_results.json`, `user_study_summary.json` | Done | `n=18` user study + `28/28` clean Windows PE scan (`0` errors, `14,29%` FPR, `4.403,0 ms` avg) |

@@ -20,6 +20,9 @@ from docx.shared import Inches, Pt, RGBColor
 
 ROOT = Path(__file__).resolve().parents[1]
 LOGO_PATH = ROOT / "_assets" / "binus_logo.png"
+SIG_TIMOTHY = ROOT / "_assets" / "sig_timothy.png"
+SIG_NATHAN = ROOT / "_assets" / "sig_nathan.png"
+SIG_CORNELIUS = ROOT / "_assets" / "sig_cornelius.png"
 AI_DOC_PATH = ROOT / "docs" / "Group2_Generative_AI_Declaration.docx"
 CONTRIB_DOC_PATH = ROOT / "docs" / "Group2_Form_of_Contributorship.docx"
 
@@ -105,10 +108,12 @@ def lint_docx(path: Path) -> None:
 def add_table(
     doc: Document,
     headers: list[str],
-    rows: list[list[str]],
+    rows: list[list[Any]],
     widths_in: list[float],
     aligns: list[WD_ALIGN_PARAGRAPH] | None = None,
     font_size: float = 9.5,
+    pad_v_dxa: int = 60,
+    space_after_pt: float = 6.0,
 ) -> None:
     total_dxa = sum(int(round(w * 1440)) for w in widths_in)
     table = doc.add_table(rows=1, cols=len(headers))
@@ -147,7 +152,7 @@ def add_table(
         new_grid.append(gc)
     tblPr.addnext(new_grid)
 
-    def format_cell(cell: Any, width_in: float, text: str, align: WD_ALIGN_PARAGRAPH, is_hdr: bool) -> None:
+    def format_cell(cell: Any, width_in: float, value: Any, align: WD_ALIGN_PARAGRAPH, is_hdr: bool) -> None:
         dxa = int(round(width_in * 1440))
         cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
         tcPr = cell._tc.get_or_add_tcPr()
@@ -158,8 +163,8 @@ def add_table(
         tcPr.append(
             parse_xml(
                 f'<w:tcMar {nsdecls("w")}>'
-                '<w:left w:w="95" w:type="dxa"/><w:top w:w="60" w:type="dxa"/>'
-                '<w:right w:w="95" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/>'
+                f'<w:left w:w="95" w:type="dxa"/><w:top w:w="{pad_v_dxa}" w:type="dxa"/>'
+                f'<w:right w:w="95" w:type="dxa"/><w:bottom w:w="{pad_v_dxa}" w:type="dxa"/>'
                 "</w:tcMar>"
             )
         )
@@ -169,7 +174,27 @@ def add_table(
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(0)
         p.paragraph_format.line_spacing = 1.12
-        add_rich(p, f"**{text}**" if is_hdr else text, size=font_size, color=INK)
+        if isinstance(value, dict) and "img" in value:
+            img_path: Path = value["img"]
+            img_w = value.get("width")
+            img_h = value.get("height")
+            run = p.add_run()
+            if img_w is not None and img_h is not None:
+                run.add_picture(str(img_path), width=Inches(img_w), height=Inches(img_h))
+            elif img_h is not None:
+                run.add_picture(str(img_path), height=Inches(img_h))
+            else:
+                run.add_picture(str(img_path), width=Inches(img_w or 0.85))
+            caption = value.get("caption")
+            if caption:
+                p2 = cell.add_paragraph()
+                p2.alignment = align
+                p2.paragraph_format.space_before = Pt(2)
+                p2.paragraph_format.space_after = Pt(0)
+                p2.paragraph_format.line_spacing = 1.05
+                set_run_font(p2.add_run(caption), size=8.2, color=MUTED)
+        else:
+            add_rich(p, f"**{value}**" if is_hdr else str(value), size=font_size, color=INK)
 
     hdr = table.rows[0]
     hdr._tr.get_or_add_trPr().append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
@@ -187,16 +212,16 @@ def add_table(
 
     sp = doc.add_paragraph()
     sp.paragraph_format.space_before = Pt(0)
-    sp.paragraph_format.space_after = Pt(6)
+    sp.paragraph_format.space_after = Pt(space_after_pt)
 
 
-def new_doc_with_header(title: str, subtitle: str) -> Document:
+def new_doc_with_header(title: str, subtitle: str, compact: bool = False) -> Document:
     doc = Document()
     sec = doc.sections[0]
     sec.page_width = Inches(8.5)
     sec.page_height = Inches(11.0)
-    sec.top_margin = Inches(0.70)
-    sec.bottom_margin = Inches(0.70)
+    sec.top_margin = Inches(0.50 if compact else 0.70)
+    sec.bottom_margin = Inches(0.45 if compact else 0.70)
     sec.left_margin = Inches(0.80)
     sec.right_margin = Inches(0.80)
     sec.header_distance = Inches(0.35)
@@ -206,20 +231,20 @@ def new_doc_with_header(title: str, subtitle: str) -> Document:
         p_logo = doc.add_paragraph()
         p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_logo.paragraph_format.space_before = Pt(0)
-        p_logo.paragraph_format.space_after = Pt(5)
-        p_logo.add_run().add_picture(str(LOGO_PATH), width=Inches(1.35))
+        p_logo.paragraph_format.space_after = Pt(3 if compact else 5)
+        p_logo.add_run().add_picture(str(LOGO_PATH), width=Inches(1.12 if compact else 1.35))
 
     p_t = doc.add_paragraph()
     p_t.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_t.paragraph_format.space_before = Pt(0)
     p_t.paragraph_format.space_after = Pt(2)
-    set_run_font(p_t.add_run(title), size=13.0, bold=True, color=BLACK)
+    set_run_font(p_t.add_run(title), size=12.5 if compact else 13.0, bold=True, color=BLACK)
 
     p_s = doc.add_paragraph()
     p_s.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_s.paragraph_format.space_before = Pt(0)
-    p_s.paragraph_format.space_after = Pt(8)
-    set_run_font(p_s.add_run(subtitle), size=9.5, color=MUTED)
+    p_s.paragraph_format.space_after = Pt(5 if compact else 8)
+    set_run_font(p_s.add_run(subtitle), size=9.2 if compact else 9.5, color=MUTED)
     return doc
 
 
@@ -227,6 +252,7 @@ def build_ai_declaration() -> None:
     doc = new_doc_with_header(
         "GENERATIVE AI USAGE DECLARATION FORM",
         "Assurance of Learning (AoL) | COMP6065001 Artificial Intelligence | BINUS University",
+        compact=True,
     )
     add_table(
         doc,
@@ -239,12 +265,15 @@ def build_ai_declaration() -> None:
             ["Student Members", "Timothy Sebastian Darmawan (2902578396), Nathan Jeremy Alexander Kurniawan (2902558021), Cornelius Nathanael Bedu (2902594033)"],
         ],
         [1.80, 5.10],
+        font_size=9.0,
+        pad_v_dxa=38,
+        space_after_pt=3.0,
     )
 
     p = doc.add_paragraph()
-    p.paragraph_format.space_before = Pt(2)
-    p.paragraph_format.space_after = Pt(4)
-    add_rich(p, "**Log Penggunaan Generative AI (Diaudit dengan Verifikasi Manusia & Uji Lokal)**", size=10.5, color=BLACK)
+    p.paragraph_format.space_before = Pt(1)
+    p.paragraph_format.space_after = Pt(3)
+    add_rich(p, "**Log Penggunaan Generative AI (Diaudit dengan Verifikasi Manusia & Uji Lokal)**", size=9.8, color=BLACK)
 
     add_table(
         doc,
@@ -255,31 +284,38 @@ def build_ai_declaration() -> None:
             ["2026-12-10", "Timothy S. D.", "Colab & Evaluation", "Gemini (Antigravity)", "Executed notebooks 01-04 on Colab (500K/100K/150K), verified 97,77% accuracy & 0,9976 AUC, built Stage 06/07 scripts", "35%"],
             ["2026-12-17", "Timothy S. D.", "Graphics & Docs", "Gemini (Antigravity)", "Rebuilt PKM-KC Final Report (PKM-KC 2026 layout, 7 sections) and 12-slide Morning Fjord PPTX, visually audited all renders", "35%"],
             ["2026-12-22", "Timothy S. D.", "User Study & Docs", "Gemini (Antigravity)", "Archived 18-respondent Google Forms data, synced PR #1 into contributorship, formatted PKM-KC report (1.15 spacing, centered BAB, indents), audited PPTX, rebuilt forms, and uploaded to Drive (18/18 pytest)", "35%"],
+            ["2026-12-23", "Timothy S. D.", "Field Scan & Forms", "Gemini (Antigravity)", "Ran 28 clean official Windows PE utility scans locally, embedded verified team signatures into both BINUS forms, rebuilt report and deck, verified pytest and links", "35%"],
         ],
-        [0.85, 0.95, 1.00, 1.05, 2.35, 0.70],
-        font_size=8.4,
+        [0.82, 0.90, 0.98, 1.00, 2.52, 0.68],
+        font_size=7.9,
+        pad_v_dxa=34,
+        space_after_pt=3.0,
     )
 
     p_decl = doc.add_paragraph()
     p_decl.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     p_decl.paragraph_format.space_before = Pt(0)
-    p_decl.paragraph_format.space_after = Pt(6)
-    p_decl.paragraph_format.line_spacing = 1.12
+    p_decl.paragraph_format.space_after = Pt(4)
+    p_decl.paragraph_format.line_spacing = 1.10
     add_rich(
         p_decl,
         "Kami menyatakan bahwa penggunaan Generative AI berada di bawah batas maksimal 50% (*Partial Use*), sementara perumusan masalah, pelatihan model dari awal di Google Colab, evaluasi metrik nyata (97,77% akurasi temporal pada 150.000 sampel, 44,21% pada *Challenge Set*, dan 18 responden studi pengguna dengan akurasi keputusan 88,9% serta preferensi 72,2%), serta verifikasi kode diverifikasi langsung oleh manusia. Tidak ada baris responden ataupun hasil pemindaian aplikasi bersih yang direkayasa.",
-        size=9.4,
+        size=8.8,
     )
 
     add_table(
         doc,
         ["Member Name", "NIM", "Signature & Date"],
         [
-            ["Timothy Sebastian Darmawan", "2902578396", "________________________"],
-            ["Nathan Jeremy Alexander Kurniawan", "2902558021", "________________________"],
-            ["Cornelius Nathanael Bedu", "2902594033", "________________________"],
+            ["Timothy Sebastian Darmawan", "2902578396", {"img": SIG_TIMOTHY, "height": 0.36, "caption": "23 Desember 2026"}],
+            ["Nathan Jeremy Alexander Kurniawan", "2902558021", {"img": SIG_NATHAN, "height": 0.33, "caption": "23 Desember 2026"}],
+            ["Cornelius Nathanael Bedu", "2902594033", {"img": SIG_CORNELIUS, "height": 0.36, "caption": "23 Desember 2026"}],
         ],
         [2.90, 1.40, 2.60],
+        [WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER],
+        font_size=9.0,
+        pad_v_dxa=32,
+        space_after_pt=0.0,
     )
     doc.save(str(AI_DOC_PATH))
     lint_docx(AI_DOC_PATH)
@@ -312,24 +348,24 @@ def build_contributorship() -> None:
                 "2902578396",
                 "Primary repository and technical lead (core Git architecture, ML pipeline, MVP, and documentation commits): Phase 0 ICM scaffold, Proposal revision, Colab notebooks (01-04), EMBER2024 temporal split and LightGBM 500K training/calibration (97,77% acc, 0,9976 AUC, 12,07 MB), core src/appsentry/ isolated PE + TreeSHAP + HTML/PDF pipeline, 18/18 pytest suite, Streamlit MVP (app/), Stage 06/07 scripts, PKM-KC Final Report, and Presentation.",
                 "**50%**",
-                "__________",
+                {"img": SIG_TIMOTHY, "width": 0.80},
             ],
             [
                 "Nathan Jeremy Alexander Kurniawan",
                 "2902558021",
                 "Windows compatibility fix via GitHub PR #1 (fix/windows-support, commit 9dacfec: .gitattributes LF line endings for LightGBM model .txt files and forwarding SYSTEMROOT, WINDIR, TEMP, TMP in src/appsentry/extractor.py), hands-on prototype usability feedback collection (5 testers), problem scoping and SDG 9 alignment, EMBER2024 metric/ablation review, Stage 06 benign Windows PE field testing (_tools/run_benign_pe_test.py, 20 to 30 clean SME utilities), technical report review, and live presentation Q&A.",
                 "**25%**",
-                "__________",
+                {"img": SIG_NATHAN, "width": 0.86},
             ],
             [
                 "Cornelius Nathanael Bedu",
                 "2902594033",
                 "Indonesian UMKM UX review and user comprehension study facilitation (docs/study_samples/, 18 respondents via Google Forms summarized in stages/06_evaluation-study/output/user_study_summary.json), 60 to 90s backup demo clip recording, report proofreading, and live presentation delivery.",
                 "**25%**",
-                "__________",
+                {"img": SIG_CORNELIUS, "width": 0.72},
             ],
         ],
-        [1.30, 0.85, 3.35, 0.60, 0.80],
+        [1.22, 0.84, 3.28, 0.56, 1.00],
         [
             WD_ALIGN_PARAGRAPH.LEFT,
             WD_ALIGN_PARAGRAPH.LEFT,

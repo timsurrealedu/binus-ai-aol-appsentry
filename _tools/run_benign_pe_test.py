@@ -65,9 +65,10 @@ def scan_directory(input_dir: Path, timeout_seconds: int = 25) -> dict[str, Any]
 
         pred = model.predict_vector(ext.feature_vector, group_slices=ext.group_slices)
         total_ms = round((time.perf_counter() - t0) * 1000, 2)
-        if pred.risk_tier == "high":
+        tier = pred.risk_tier.upper()
+        if tier in {"RISIKO TINGGI", "HIGH"}:
             false_positives += 1
-        elif pred.risk_tier == "medium":
+        elif tier in {"RISIKO SEDANG", "MEDIUM"}:
             medium_flags += 1
 
         rows.append(

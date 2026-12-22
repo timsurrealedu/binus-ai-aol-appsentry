@@ -911,11 +911,14 @@ def build_report() -> None:
 
     add_sub_heading(doc, "4.3 Validasi Lapangan: Biner Windows Bersih dan Studi Pemahaman Pengguna", bm_id=16, bm_name="sec4_3")
     if benign_data and benign_data.get("valid_scanned", 0) > 0:
+        b_med = int(benign_data.get("medium_flags", 0))
+        b_med_note = f", {b_med} berkas berada di zona Risiko Sedang" if b_med > 0 else ""
+        b_avg_ms = fmt_id_num(benign_data.get("avg_total_ms") or 0.0, 1)
         benign_text = (
-            f"Pengujian luring pada {benign_data['valid_scanned']} aplikasi Windows bersih menghasilkan "
+            f"Pengujian luring pada {benign_data['valid_scanned']} utilitas Windows bersih dari 6 penerbit resmi (7-Zip, Notepad++, PuTTY, SQLite, SumatraPDF, dan Microsoft Sysinternals) menghasilkan "
             f"FPR lokal sebesar {fmt_id_num((benign_data.get('false_positive_rate') or 0.0) * 100, 2)}% "
-            f"({benign_data.get('false_positives_high', 0)} positif palsu) dengan rata-rata waktu pemindaian "
-            f"{benign_data.get('avg_total_ms', 0)} ms per berkas."
+            f"({benign_data.get('false_positives_high', 0)} positif palsu Risiko Tinggi{b_med_note}) dengan rata-rata waktu pemindaian "
+            f"{b_avg_ms} ms per berkas. Seluruh 18 berkas dari 4 penerbit (Microsoft Sysinternals, Notepad++, 7-Zip, dan SumatraPDF) lolos tanpa positif palsu (0%), sedangkan 4 positif palsu terjadi pada utilitas baris perintah mandiri (PUTTY.EXE 0,565, sqlite3.exe 0,674, sqlite3_rsync.exe 0,803, dan sqldiff.exe 0,920) yang memiliki profil API atau ketiadaan sertifikat yang menyerupai sampel *dual-use*."
         )
     else:
         benign_text = (
@@ -1019,8 +1022,18 @@ def build_report() -> None:
         sa_all_pct = fmt_id_num(study_data.get("sample_accuracy", {}).get("overall", {}).get("pct", 0.0), 1)
         u_delta = fmt_id_num(study_data["understandability_delta"], 2)
         pref_pct_c = fmt_id_num(study_data["appsentry_preference_pct"], 1)
+        if benign_data and benign_data.get("valid_scanned", 0) > 0:
+            b_n = int(benign_data["valid_scanned"])
+            b_fp = int(benign_data.get("false_positives_high", 0))
+            b_fpr = fmt_id_num((benign_data.get("false_positive_rate") or 0.0) * 100, 2)
+            b_ms = fmt_id_num(benign_data.get("avg_total_ms") or 0.0, 1)
+            b_tail = (
+                f"Pengujian luring pada {b_n} utilitas Windows bersih mencatat FPR lokal {b_fpr}% ({b_fp} positif palsu) dengan rata-rata latensi {b_ms} ms per berkas."
+            )
+        else:
+            b_tail = "Tahap validasi tersisa adalah pengujian luring pada 20 sampai 30 utilitas Windows bersih untuk mengukur FPR lokal."
         concl_2 = (
-            f"Kombinasi *worker subprocess* terisolasi, uji ablasi yang mengonfirmasi peran *section* (-2,05%) dan *imports* (-1,53%), serta penerjemahan nilai *TreeSHAP* deterministik ke dalam Bahasa Indonesia menjawab kebutuhan UMKM pada konteks SDG 9 poin v sekaligus mengakui batas statis sebesar 44,21% pada *Challenge Set*. Studi pemahaman terhadap {study_data['n_participants']} responden dewasa mencatat akurasi keputusan {sa_all_pct}%, kenaikan keterpahaman +{u_delta} poin dibanding laporan teknis mentah, serta preferensi {pref_pct_c}% terhadap format AppSentry. Tahap validasi tersisa adalah pengujian luring pada 20 sampai 30 utilitas Windows bersih untuk mengukur FPR lokal."
+            f"Kombinasi *worker subprocess* terisolasi, uji ablasi yang mengonfirmasi peran *section* (-2,05%) dan *imports* (-1,53%), serta penerjemahan nilai *TreeSHAP* deterministik ke dalam Bahasa Indonesia menjawab kebutuhan UMKM pada konteks SDG 9 poin v sekaligus mengakui batas statis sebesar 44,21% pada *Challenge Set*. Studi pemahaman terhadap {study_data['n_participants']} responden dewasa mencatat akurasi keputusan {sa_all_pct}%, kenaikan keterpahaman +{u_delta} poin dibanding laporan teknis mentah, serta preferensi {pref_pct_c}% terhadap format AppSentry. {b_tail}"
         )
     else:
         concl_2 = (
@@ -1031,7 +1044,7 @@ def build_report() -> None:
     add_sub_heading(doc, "5.2 Saran Pengembangan", bm_id=20, bm_name="sec5_2")
     add_body(
         doc,
-        "Pengembangan berikutnya diarahkan pada empat langkah praktis yang juga menjawab masukan 5 penguji langsung purwarupa. Pertama, penyelesaian pengujian biner bersih lintas 20 hingga 30 aplikasi kasir dan utilitas lokal Indonesia untuk kalibrasi daftar penerbit tepercaya (*allowlist*). Kedua, penyempurnaan redaksi bahasa sehari-hari untuk istilah teknis PE berdasarkan masukan kualitatif 18 responden studi pengguna, disertai penegasan urutan prioritas risiko dan tampilan warna pada ekspor PDF maupun laporan ringkas. Ketiga, pemaketan eksekusi tunggal Windows (*installer*) agar pelaku UMKM dapat menjalankan AppSentry tanpa instalasi Git atau Python manual, ditambah pemindaian berbasis *path* lokal untuk melewati batas unggah peramban 50 MB. Keempat, integrasi pemeriksaan sertifikat lokal sistem Windows (*certutil*) serta pintasan klik-kanan (*context menu*) agar pemindaian harian lebih cepat.",
+        "Pengembangan berikutnya diarahkan pada empat langkah praktis yang juga menjawab masukan 5 penguji langsung purwarupa. Pertama, perluasan uji biner bersih pada aplikasi kasir dan utilitas spesifik UMKM lokal Indonesia untuk kalibrasi daftar penerbit tepercaya (*allowlist*). Kedua, penyempurnaan redaksi bahasa sehari-hari untuk istilah teknis PE berdasarkan masukan kualitatif 18 responden studi pengguna, disertai penegasan urutan prioritas risiko dan tampilan warna pada ekspor PDF maupun laporan ringkas. Ketiga, pemaketan eksekusi tunggal Windows (*installer*) agar pelaku UMKM dapat menjalankan AppSentry tanpa instalasi Git atau Python manual, ditambah pemindaian berbasis *path* lokal untuk melewati batas unggah peramban 50 MB. Keempat, integrasi pemeriksaan sertifikat lokal sistem Windows (*certutil*) serta pintasan klik-kanan (*context menu*) agar pemindaian harian lebih cepat.",
     )
 
     # ---- DAFTAR PUSTAKA ----

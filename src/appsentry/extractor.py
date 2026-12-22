@@ -44,6 +44,9 @@ def extract_features_isolated(
     env = {
         "PATH": os.environ.get("PATH", ""),
         "PYTHONNOUSERSITE": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
     }
     for key in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP"):
         if key in os.environ:

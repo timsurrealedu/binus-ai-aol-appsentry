@@ -16,11 +16,24 @@ Seluruh metrik berikut berasal langsung dari eksekusi `notebooks/04_final_eval_a
 - **EMBER2024 Challenge Set (`6.315` sampel sulit / *evasive*):** Akurasi / Recall terukur **0.4421** (`44.21%`), menunjukkan batas jujur detektor statis terhadap biner yang dikemas (*packed*) atau disamarkan secara agresif.
 - **Ablasi 4 Fitur Statis Utama:** Menghapus fitur `section` menurunkan akurasi dari `0.9777` menjadi `0.9573` (`-2.05%`), menghapus `imports` menurunkan ke `0.9624` (`-1.53%`), menghapus `authenticode` menurunkan ke `0.9724` (`-0.53%`), dan menghapus `pefilewarnings` menurunkan ke `0.9754` (`-0.23%`).
 
-## 2. Evaluasi Biner Windows Bersih (20–30 Aplikasi UMKM / Utilitas)
+## 2. Evaluasi Biner Windows Bersih (28 Utilitas Resmi, 6 Penerbit)
 
-- **Status:** `[MENUNGGU DATA NYATA]`
-- **Skrip Eksekusi Siap Pakai:** `.venv/bin/python _tools/run_benign_pe_test.py --input-dir <folder_pe_bersih>`
-- **Output Target:** `stages/06_evaluation-study/output/benign_pe_results.json` (mengukur False Positive Rate lokal dan rata-rata latensi milidetik per berkas).
+- **Status:** Selesai (`28/28` valid, `0` error ekstraksi)
+- **Skrip & Artefak:** `_tools/run_benign_pe_test.py` -> `stages/06_evaluation-study/output/benign_pe_results.json` (`2026-12-23`, dijalankan secara luring tanpa mengeksekusi berkas; berkas biner sementara dihapus setelah pemindaian dan tidak pernah disimpan di repositori).
+- **Ringkasan Metrik:** **FPR lokal = `14,29%`** (`4/28` positif palsu *Risiko Tinggi*, `0` *Risiko Sedang*), **rata-rata waktu pemindaian = `4.403,0 ms`** per berkas (`2,85 s` untuk `NppExport.dll` 158 KB hingga `16,91 s` untuk `SumatraPDF-3.5.2-64.exe` 16,1 MB).
+- **Perbaikan Teknis yang Ditemukan Selama Audit:** Menemukan dan memperbaiki bug pencocokan string label di `_tools/run_benign_pe_test.py` (`"high"`/`"medium"` -> `"RISIKO TINGGI"`/`"RISIKO SEDANG"`), serta mengatasi batas memori virtual Linux OpenBLAS pada berkas `>= 3,9 MB` (`OPENBLAS_NUM_THREADS=1`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`, dan `RLIMIT_AS` `2 GB -> 4 GB`).
+
+| Penerbit / Paket Resmi | Jumlah Berkas | Risiko Rendah | Risiko Sedang | Risiko Tinggi (FP) | Rentang Skor |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Microsoft Sysinternals | 6 | 6 | 0 | 0 (0,0%) | `0,0007`–`0,0129` |
+| Notepad++ (v8.7.5 x64) | 6 | 6 | 0 | 0 (0,0%) | `0,0007`–`0,0358` |
+| 7-Zip (v24.09 x64) | 5 | 5 | 0 | 0 (0,0%) | `0,0313`–`0,4356` |
+| SumatraPDF (v3.5.2 x64) | 1 | 1 | 0 | 0 (0,0%) | `0,0175` |
+| PuTTY (latest w64) | 6 | 5 | 0 | 1 (`PUTTY.EXE`) | `0,0106`–`0,5651` |
+| SQLite Tools (3.49.1 x64) | 4 | 1 | 0 | 3 (`sqlite3.exe`, `sqlite3_rsync.exe`, `sqldiff.exe`) | `0,0865`–`0,9204` |
+| **Total** | **28** | **24** | **0** | **4 (14,29%)** | `0,0007`–`0,9204` |
+
+**Analisis jujur positif palsu:** Seluruh 18 berkas dari 4 penerbit (Microsoft Sysinternals, Notepad++, 7-Zip, SumatraPDF) mendapat skor *Risiko Rendah* (`0%` FP). Keempat positif palsu muncul pada utilitas baris perintah/jaringan *standalone* (`PUTTY.EXE`: `0,5651`, `sqlite3.exe`: `0,6740`, `sqlite3_rsync.exe`: `0,8031`, `sqldiff.exe`: `0,9204`), yang mencerminkan risiko *dual-use* dan ketiadaan tanda tangan digital pada biner CLI mandiri. Temuan ini menjadi dasar langsung rekomendasi *allowlist* penerbit tepercaya dan verifikasi sertifikat lokal pada `BAB 5.2`.
 
 ## 3. Studi Pemahaman Pengguna Non-Teknis (18 Responden)
 
