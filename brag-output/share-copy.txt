@@ -1,0 +1,7 @@
+[Bahasa Indonesia]
+AppSentry memindai berkas installer Windows (.exe/.dll) 100% offline dengan model LightGBM (12,07 MB, akurasi temporal 97,77% pada 150.000 sampel EMBER2024) dan menerjemahkan alasan risikonya lewat TreeSHAP ke Bahasa Indonesia sederhana sebelum pengguna mengklik install. Tanpa unggah cloud, tanpa API LLM, isolasi subprocess 25 detik, serta tervalidasi pada 18 responden studi pengguna (88,9% akurasi keputusan) dan 28 utilitas Windows bersih resmi.
+Repositori: https://github.com/timsurrealedu/binus-ai-aol-appsentry
+
+[English]
+AppSentry scans Windows installers (.exe/.dll) 100% offline using a 12.07 MB LightGBM model (97.77% temporal accuracy on 150,000 EMBER2024 test binaries) and translates deterministic TreeSHAP risk reasons into plain Bahasa Indonesia before users click install. Zero cloud uploads, zero LLM APIs, 25-second isolated subprocess scanning, validated with 18 non-technical user study participants (88.9% decision accuracy) and 28 official clean Windows utilities.
+Repository: https://github.com/timsurrealedu/binus-ai-aol-appsentry
