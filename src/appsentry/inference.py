@@ -59,7 +59,7 @@ class AppSentryModel:
         if not self.model_path.is_file():
             raise ModelNotFoundError(
                 "Artefak model belum ditemukan di models/lightgbm_appsentry.txt. "
-                "Jalankan Notebook 03 di Google Colab Ultra lalu salin hasilnya ke folder models/."
+                "Jalankan Notebook 03 di Google Colab lalu salin hasilnya ke folder models/."
             )
 
         self.booster = lgb.Booster(model_file=str(self.model_path))

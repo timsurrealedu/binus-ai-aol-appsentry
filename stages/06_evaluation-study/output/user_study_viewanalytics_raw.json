@@ -1,0 +1,319 @@
+{
+  "form_id": "1Bwxk-sYmaytqzJn072vTTkcik4Kf_kzrJB3meyip1qE",
+  "source_url": "https://docs.google.com/forms/d/1Bwxk-sYmaytqzJn072vTTkcik4Kf_kzrJB3meyip1qE/viewanalytics",
+  "collected_at": "2026-12-22",
+  "n_respondents": 18,
+  "questions": [
+    {
+      "entry_id": 1090834116,
+      "title": "Peran / Profesi Anda [role]",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "Mahasiswa Non-IT",
+          "count": 8
+        },
+        {
+          "label": "Karyawan Umum",
+          "count": 6
+        },
+        {
+          "label": "Lainnya",
+          "count": 2
+        },
+        {
+          "label": "Pemilik UMKM",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "entry_id": 470118853,
+      "title": "Persetujuan Partisipasi",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "Saya berusia dewasa dan setuju berpartisipasi secara sukarela; data anonim ini hanya digunakan untuk evaluasi proyek kuliah Artificial Intelligence BINUS University.",
+          "count": 18
+        }
+      ]
+    },
+    {
+      "entry_id": 1660933141,
+      "title": "Seberapa mudah Anda memahami arti laporan AppSentry berbahasa Indonesia? [understandability_appsentry]",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "3",
+          "count": 6
+        },
+        {
+          "label": "5",
+          "count": 5
+        },
+        {
+          "label": "4",
+          "count": 4
+        },
+        {
+          "label": "2",
+          "count": 2
+        },
+        {
+          "label": "1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "entry_id": 454775092,
+      "title": "Menurut Anda, tindakan paling tepat untuk Sampel B adalah?",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "Periksa ulang sumber unduhan dan pastikan pengembang/penerbit resmi sebelum memasang",
+          "count": 17
+        },
+        {
+          "label": "Hapus permanen tanpa mengecek pengirimnya",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "entry_id": 219581414,
+      "title": "Menurut Anda, tindakan paling tepat untuk Sampel A adalah?",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "Bisa dipasang selama diunduh dari sumber resmi penerbit dan antivirus tetap aktif",
+          "count": 13
+        },
+        {
+          "label": "Tunda pemasangan dan verifikasi ulang nama pengembang",
+          "count": 3
+        },
+        {
+          "label": "Jangan dipasang sama sekali di komputer usaha",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "entry_id": 3672329,
+      "title": "Seberapa yakin Anda mengambil keputusan setelah membaca laporan AppSentry? [confidence_1_5]",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "3",
+          "count": 9
+        },
+        {
+          "label": "4",
+          "count": 6
+        },
+        {
+          "label": "2",
+          "count": 2
+        },
+        {
+          "label": "5",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "entry_id": 2082803767,
+      "title": "Menurut Anda, tindakan paling tepat untuk Sampel C adalah?",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "Jangan pasang atau jalankan; unduh ulang hanya dari situs resmi dan pindai dengan antivirus",
+          "count": 18
+        }
+      ]
+    },
+    {
+      "entry_id": 1940878395,
+      "title": "Seberapa jelas langkah tindakan selanjutnya pada laporan AppSentry berbahasa Indonesia? [actionability_appsentry]",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "4",
+          "count": 6
+        },
+        {
+          "label": "3",
+          "count": 5
+        },
+        {
+          "label": "5",
+          "count": 3
+        },
+        {
+          "label": "2",
+          "count": 3
+        },
+        {
+          "label": "1",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "entry_id": 1482337454,
+      "title": "Saran singkat untuk memperbaiki laporan AppSentry (opsional) [notes]",
+      "n_responses": 5,
+      "options": [
+        {
+          "label": "-",
+          "count": 1
+        },
+        {
+          "label": "jaga link agar tidak mudah terkontaminasi terpercaya",
+          "count": 1
+        },
+        {
+          "label": "Buat lebih sederhana, prioritaskan risiko, riwayat pemeriksaan dan monitoring",
+          "count": 1
+        },
+        {
+          "label": "buat laporan menggunakan bahasa sehari2 dengan penjelasan yang lebih rinci supaya pengguna awam lebih mudah membaca laporan",
+          "count": 1
+        },
+        {
+          "label": "Format dibuat lebih dan diberi warna2",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "entry_id": 551006670,
+      "title": "Laporan mana yang lebih Anda pilih untuk membantu keputusan sebelum memasang aplikasi Windows? [preferred_format]",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "AppSentry",
+          "count": 13
+        },
+        {
+          "label": "Raw",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "entry_id": 327374974,
+      "title": "Seberapa mudah Anda memahami arti laporan teknis mentah? [understandability_raw]",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "3",
+          "count": 6
+        },
+        {
+          "label": "1",
+          "count": 6
+        },
+        {
+          "label": "2",
+          "count": 3
+        },
+        {
+          "label": "4",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "entry_id": 844687654,
+      "title": "Bidang Usaha / Aktivitas Utama [sme_domain]",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "Jasa",
+          "count": 3
+        },
+        {
+          "label": "Kuliner",
+          "count": 2
+        },
+        {
+          "label": "Pendidikan",
+          "count": 1
+        },
+        {
+          "label": "Mahasiswa Kedokteran",
+          "count": 1
+        },
+        {
+          "label": "Non UMKM",
+          "count": 1
+        },
+        {
+          "label": "Pendidikan ",
+          "count": 1
+        },
+        {
+          "label": "Asisten lab ",
+          "count": 1
+        },
+        {
+          "label": "Karyawan ",
+          "count": 1
+        },
+        {
+          "label": "Fashion Design",
+          "count": 1
+        },
+        {
+          "label": "Mahasiswa",
+          "count": 1
+        },
+        {
+          "label": "Teknik Elektro",
+          "count": 1
+        },
+        {
+          "label": "robotika",
+          "count": 1
+        },
+        {
+          "label": "Non umkm",
+          "count": 1
+        },
+        {
+          "label": "Distributor Rak Gudang",
+          "count": 1
+        },
+        {
+          "label": "mahasiswa non it",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "entry_id": 1282908904,
+      "title": "Seberapa jelas langkah tindakan selanjutnya pada laporan teknis mentah? [actionability_raw]",
+      "n_responses": 18,
+      "options": [
+        {
+          "label": "2",
+          "count": 5
+        },
+        {
+          "label": "4",
+          "count": 5
+        },
+        {
+          "label": "3",
+          "count": 5
+        },
+        {
+          "label": "1",
+          "count": 3
+        }
+      ]
+    }
+  ]
+}

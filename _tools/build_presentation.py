@@ -162,6 +162,16 @@ def set_run(
     return run
 
 
+def set_slide_notes(slide: Any, text: str) -> None:
+    """Attach clean paragraph-formatted presenter notes directly under the slide."""
+    tf = slide.notes_slide.notes_text_frame
+    tf.clear()
+    blocks = [b.strip() for b in text.strip().split("\n\n") if b.strip()]
+    for idx, block in enumerate(blocks):
+        p = tf.paragraphs[0] if idx == 0 else tf.add_paragraph()
+        p.text = block
+
+
 def add_rounded_card(
     slide: Any,
     left: float,
@@ -755,7 +765,7 @@ def build_deck() -> None:
     add_rounded_card(s6, 0.75, 4.58, 11.83, 2.06, fill=BG_ELEVATED, radius_in=0.17)
     proofs = [
         ("0% duplikasi SHA-256", "Terverifikasi tidak ada irisan hash antara partisi latih, validasi, uji temporal, dan Challenge Set."),
-        ("Pelatihan mandiri Colab Ultra", f"Seluruh model dilatih dari awal (early stopping iterasi {meta_data['best_iteration']}), tanpa unduh bobot siap pakai."),
+        ("Pelatihan mandiri Colab", f"4 algoritma dibandingkan (Rule, LogReg, RF, LightGBM leaf-wise GBDT + TreeSHAP), dilatih dari awal di Colab (iterasi {meta_data['best_iteration']})."),
         ("Kalibrasi ambang validasi", f"Ambang < {fmt_id_num(meta_data['thresholds']['low_max'], 2)} (Rendah), {fmt_id_num(meta_data['thresholds']['low_max'], 2)} sampai < {fmt_id_num(meta_data['thresholds']['high_min'], 2)} (Sedang), dan >= {fmt_id_num(meta_data['thresholds']['high_min'], 2)} (Tinggi)."),
     ]
     for i, (p_head, p_desc) in enumerate(proofs):
@@ -773,8 +783,8 @@ def build_deck() -> None:
     # ------------------------------------------------------------------
     s7 = new_slide(
         prs,
-        "Hasil eksperimen: LightGBM 500K meraih akurasi 97,77%",
-        "Dievaluasi satu kali pada 150.000 sampel uji masa depan EMBER2024 (Minggu 53 sampai 64) dengan artefak 12,07 MB.",
+        "Hasil dan pembahasan: LightGBM 500K meraih akurasi 97,77%",
+        "Algoritma histogram leaf-wise GBDT unggul pada 2.568 fitur PE jarang (150.000 uji temporal, 12,07 MB) dibanding linear dan RF.",
         slide_num=7,
         total_slides=total,
     )
@@ -1045,10 +1055,15 @@ def build_deck() -> None:
     # ------------------------------------------------------------------
     # Slide 11: Implementasi Purwarupa & Validasi Lapangan
     # ------------------------------------------------------------------
+    has_study = bool(study_data and study_data.get("n_participants", 0) > 0)
     s11 = new_slide(
         prs,
         "Purwarupa luring terverifikasi dan kesiapan validasi lapangan",
-        "Seluruh modul lolos uji otomatis, sedangkan pengumpulan data lapangan disiapkan tanpa angka buatan.",
+        (
+            f"Seluruh modul lolos uji otomatis dan studi {study_data['n_participants']} responden selesai, sedangkan uji biner bersih siap dijalankan."
+            if has_study
+            else "Seluruh modul lolos uji otomatis, sedangkan pengumpulan data lapangan disiapkan tanpa angka buatan."
+        ),
         slide_num=11,
         total_slides=total,
     )
@@ -1057,7 +1072,7 @@ def build_deck() -> None:
     proto_cards = [
         ("Pemindaian PE lokal", "Unggah berkas .exe atau .dll untuk skor LightGBM sub-detik, TreeSHAP, dan ekspor HTML/PDF."),
         ("Safe Demo Mode", "Tiga vektor uji asli EMBER2024 (Rendah, Sedang, Tinggi) berjalan aman tanpa biner malware."),
-        ("17/17 pytest & 43/43 tautan", "Kontrol isolasi subprocess, validator MZ/PE, dan integritas repositori terverifikasi otomatis."),
+        ("18/18 uji otomatis", "Kontrol isolasi subprocess, validator MZ/PE, dan 48/48 tautan repositori terverifikasi."),
     ]
     for i, (head, desc) in enumerate(proto_cards):
         px = 0.97 + i * 3.84
@@ -1072,28 +1087,54 @@ def build_deck() -> None:
 
     if benign_data and benign_data.get("valid_scanned", 0) > 0:
         benign_status = "Data terkumpul"
+        benign_pill_bg, benign_pill_fg = ACCENT_SOFT, ACCENT
         benign_rows = [
-            ("Jumlah sampel", f"{benign_data['valid_scanned']} utilitas Windows bersih"),
+            ("Jumlah sampel", f"{benign_data['valid_scanned']} utilitas Windows bersih", "id-ID"),
             ("FPR lokal terukur", f"{fmt_id_num((benign_data.get('false_positive_rate') or 0.0) * 100, 2)}% ({benign_data.get('false_positives_high', 0)} positif palsu)", "id-ID"),
             ("Rata-rata latensi", f"{benign_data.get('avg_total_ms', 0)} ms per berkas", "id-ID"),
         ]
     else:
-        benign_status = "Menunggu data nyata"
+        benign_status = "Belum ada data"
+        benign_pill_bg, benign_pill_fg = WARN_BG, WARN_FG
         benign_rows = [
             ("Target sampel", "20 sampai 30 utilitas Windows bersih UMKM", "id-ID"),
             ("Skrip pengujian", "_tools/run_benign_pe_test.py", "zxx"),
             ("Metrik diukur", "False Positive Rate lokal dan latensi milidetik", "id-ID"),
         ]
 
-    if study_data and study_data.get("n_participants", 0) > 0:
-        study_status = "Data terkumpul"
+    if has_study:
+        n_st = int(study_data["n_participants"])
+        roles_st = study_data.get("roles", {})
+        sa_pct = fmt_id_num(study_data.get("sample_accuracy", {}).get("overall", {}).get("pct", 0.0), 1)
+        pref_pct_s = fmt_id_num(study_data["appsentry_preference_pct"], 1)
+        u_r = fmt_id_num(study_data["understandability_raw_mean"], 2)
+        u_a = fmt_id_num(study_data["understandability_appsentry_mean"], 2)
+        u_d = fmt_id_num(study_data["understandability_delta"], 2)
+        a_r = fmt_id_num(study_data["actionability_raw_mean"], 2)
+        a_a = fmt_id_num(study_data["actionability_appsentry_mean"], 2)
+        a_d = fmt_id_num(study_data["actionability_delta"], 2)
+        study_status = f"{n_st} responden"
+        study_pill_bg, study_pill_fg = ACCENT_SOFT, ACCENT
         study_rows = [
-            ("Jumlah responden", f"{study_data['n_participants']} responden nonteknis", "id-ID"),
-            ("Skor keterpahaman", f"{study_data['understandability_raw_mean']} (mentah) ke {study_data['understandability_appsentry_mean']} (AppSentry)", "id-ID"),
-            ("Kejelasan tindakan", f"Skor rata-rata {study_data['actionability_appsentry_mean']}", "id-ID"),
+            (
+                "Profil (100% setuju)",
+                f"{n_st} dewasa: {roles_st.get('Mahasiswa Non-IT', 0)} mhs non-IT, {roles_st.get('Karyawan Umum', 0)} karyawan, {roles_st.get('Pemilik UMKM', 0)} UMKM, {roles_st.get('Lainnya', 0)} lainnya",
+                "id-ID",
+            ),
+            (
+                "Keterpahaman & tindakan",
+                f"Paham {u_r} ke {u_a} (+{u_d}) | Aksi {a_r} ke {a_a} (+{a_d})",
+                "id-ID",
+            ),
+            (
+                "Akurasi & preferensi",
+                f"{sa_pct}% tepat (100% Risiko Tinggi) | {pref_pct_s}% pilih AppSentry",
+                "id-ID",
+            ),
         ]
     else:
         study_status = "Menunggu data nyata"
+        study_pill_bg, study_pill_fg = WARN_BG, WARN_FG
         study_rows = [
             ("Target responden", "10 sampai 15 responden dewasa nonteknis", "id-ID"),
             ("Perangkat studi", "docs/study_samples/ + analyze_user_study.py", "zxx"),
@@ -1101,18 +1142,18 @@ def build_deck() -> None:
         ]
 
     field_cards = [
-        ("Audit biner Windows bersih UMKM", benign_status, benign_rows),
-        ("Studi pemahaman pengguna nonteknis", study_status, study_rows),
+        ("Audit biner Windows bersih", benign_status, benign_pill_bg, benign_pill_fg, benign_rows),
+        ("Studi pemahaman pengguna", study_status, study_pill_bg, study_pill_fg, study_rows),
     ]
-    for i, (f_title, f_pill, rows) in enumerate(field_cards):
+    for i, (f_title, f_pill, p_bg, p_fg, rows) in enumerate(field_cards):
         fx = 0.75 + i * 6.08
         add_rounded_card(s11, fx, 3.98, 5.75, 2.66, fill=BG_ELEVATED, radius_in=0.17)
-        pill = add_rounded_card(s11, fx + 0.30, 4.18, 2.05, 0.34, fill=WARN_BG, border=None, radius_in=0.17, shadow=False)
+        pill = add_rounded_card(s11, fx + 0.30, 4.18, 2.05, 0.34, fill=p_bg, border=None, radius_in=0.17, shadow=False)
         tf_pl = pill.text_frame
         tf_pl.vertical_anchor = MSO_ANCHOR.MIDDLE
         p_pl = tf_pl.paragraphs[0]
         p_pl.alignment = PP_ALIGN.CENTER
-        set_run(p_pl.add_run(), f_pill, font=FONT_SANS, size=11.5, bold=True, color=WARN_FG)
+        set_run(p_pl.add_run(), f_pill, font=FONT_SANS, size=11.5, bold=True, color=p_fg)
 
         tf_fh = add_textbox(s11, fx + 2.50, 4.18, 3.00, 0.38, anchor=MSO_ANCHOR.MIDDLE)
         p_fh = tf_fh.paragraphs[0]
@@ -1134,7 +1175,11 @@ def build_deck() -> None:
     s12 = new_slide(
         prs,
         "Kesimpulan dan pembagian kontribusi Kelompok 2",
-        "Purwarupa PKM-KC luring selesai dibangun, teruji otomatis, dan siap untuk tahap validasi lapangan.",
+        (
+            f"Purwarupa PKM-KC luring selesai dibangun, teruji otomatis, dan divalidasi {study_data['n_participants']} responden nonteknis."
+            if has_study
+            else "Purwarupa PKM-KC luring selesai dibangun, teruji otomatis, dan siap untuk tahap validasi lapangan."
+        ),
         slide_num=12,
         total_slides=total,
     )
@@ -1151,9 +1196,13 @@ def build_deck() -> None:
         color=PLATE_INK,
     )
     outcomes = [
-        "LightGBM 500K (12,07 MB) meraih akurasi 97,77%, ROC-AUC 0,9976, dan FPR 1,13% di 150.000 uji masa depan.",
-        "Isolasi subprocess 25 detik dan TreeSHAP deterministik menghasilkan panduan Bahasa Indonesia secara luring.",
-        "Langkah berikutnya: lengkapi 20 sampai 30 uji biner bersih UMKM dan 10 sampai 15 respons studi pengguna.",
+        "LightGBM 500K meraih akurasi 97,77%, ROC-AUC 0,9976, dan FPR 1,13% pada uji masa depan.",
+        "Isolasi subprocess 25 detik dan TreeSHAP menghasilkan panduan Bahasa Indonesia luring.",
+        (
+            f"Studi {study_data['n_participants']} responden: {fmt_id_num(study_data.get('sample_accuracy', {}).get('overall', {}).get('pct', 0.0), 1)}% tepat dan {fmt_id_num(study_data['appsentry_preference_pct'], 1)}% pilih AppSentry, sisa uji biner bersih."
+            if has_study
+            else "Langkah berikutnya: lengkapi 20 sampai 30 uji biner bersih UMKM dan 10 sampai 15 respons studi pengguna."
+        ),
     ]
     for idx, line in enumerate(outcomes):
         oy = 3.74 + idx * 0.92
@@ -1166,10 +1215,86 @@ def build_deck() -> None:
     add_rounded_card(s12, 6.88, 1.72, 5.70, 4.92, fill=BG_ELEVATED, radius_in=0.17)
     team = [
         ("Timothy S. Darmawan (50%)", "Arsitektur sistem, notebook Colab LightGBM dan TreeSHAP, isolasi PE, MVP Streamlit, laporan akhir, dan dek"),
-        ("Nathan J. A. Kurniawan (25%)", "Perumusan SDG 9, tinjauan metrik dan ablasi, uji lapangan biner bersih Stage 06, serta sesi tanya jawab"),
-        ("Cornelius N. Bedu (25%)", "Tinjauan UX UMKM, studi pemahaman 10 sampai 15 responden, rekaman demo 60 sampai 90 detik, dan penyampaian"),
+        ("Nathan J. A. Kurniawan (25%)", "Perbaikan kompatibilitas Windows (PR #1), perumusan SDG 9, tinjauan metrik dan ablasi, uji biner bersih Stage 06, serta tanya jawab"),
+        (
+            "Cornelius N. Bedu (25%)",
+            (
+                f"Tinjauan UX UMKM, studi pemahaman {study_data['n_participants']} responden, rekaman demo 60 sampai 90 detik, dan penyampaian"
+                if has_study
+                else "Tinjauan UX UMKM, studi pemahaman 10 sampai 15 responden, rekaman demo 60 sampai 90 detik, dan penyampaian"
+            ),
+        ),
     ]
     add_numbered_rows(s12, 7.22, 2.04, 5.02, 1.50, team, head_size=15.5, body_size=13.5)
+
+    # ------------------------------------------------------------------
+    # Speaker notes (Bahasa Indonesia, Timmy's spoken voice)
+    # ------------------------------------------------------------------
+    slide_notes: list[tuple[Any, str]] = [
+        (
+            s1,
+            "AppSentry adalah pemindai risiko malware offline untuk aplikasi Windows yang menjelaskan hasilnya dalam Bahasa Indonesia sederhana. Anggap saja alat ini seperti mesin X-ray sekaligus penerjemah di pintu depan sebelum pemilik UMKM mengklik file installer pihak ketiga, jadi tidak ada file yang diunggah ke internet.\n\n"
+            "Proyek ini kami bangun dalam skema PKM-KC untuk mendukung SDG 9 poin v soal hambatan adopsi teknologi pada UMKM, dikerjakan oleh Kelompok 2 kelas LA07 beranggotakan saya Timothy, Nathan, dan Cornelius. Setelah ini saya mulai dari masalah nyata yang dihadapi usaha kecil di lapangan.",
+        ),
+        (
+            s2,
+            "UMKM di Indonesia makin bergantung pada aplikasi kasir, akuntansi, PDF, dan pajak, tapi hampir semuanya jalan tanpa tim IT keamanan khusus. Menurut laporan OECD 2021, keterbatasan biaya dan tenaga teknis bikin adopsi digital jadi rawan, sementara data BSSN 2025 mencatat 330,5 juta anomali trafik siber sepanjang 2024 termasuk 514.508 aktivitas ransomware dan 26,7 juta phishing.\n\n"
+            "Masalahnya makin rumit karena dua opsi yang ada sama-sama kurang cocok. Mengunggah installer internal ke layanan cloud seperti VirusTotal berisiko membocorkan konfigurasi atau data usaha ke server luar, sedangkan peringatan antivirus biasa dipenuhi istilah teknis berbahasa Inggris yang membingungkan pengguna awam. Kekhawatiran ini masuk akal, sehingga kita butuh cara yang tetap aman di lokal sekaligus gampang dibaca.",
+        ),
+        (
+            s3,
+            "Ada tiga pertanyaan utama yang ingin dijawab oleh proyek ini. Pertama, seberapa akurat machine learning membedakan file Windows aman dan berbahaya dari 2.568 fitur statis. Kedua, apakah LightGBM memang mengungguli baseline aturan, Logistic Regression, dan Random Forest saat diuji memakai pembagian waktu tanpa kebocoran data. Ketiga, apakah penjelasan TreeSHAP berbahasa Indonesia membantu orang awam mengambil keputusan lebih tepat dibanding angka teknis mentah.\n\n"
+            "Dari sana kita turunkan tiga target luaran konkret yang bisa langsung diaudit. Pertama, pipeline ekstraksi terisolasi berbatas 50 MB dan 25 detik. Kedua, model LightGBM yang dilatih dari awal pada 500.000 sampel EMBER2024 dengan ukuran di bawah 15 MB dan akurasi minimal 85 persen. Ketiga, aplikasi Streamlit lengkap dengan Safe Demo Mode, ekspor laporan HTML atau PDF, serta seluruh dokumen AoL.",
+        ),
+        (
+            s4,
+            "Biar gampang dibayangkan, file Windows seperti .exe atau .dll itu disebut Portable Executable atau PE, semacam cetak biru rumah yang punya header metadata, ruangan section berisi kode, daftar imports atau alat sistem Windows yang dipanggil, teks strings, dan tanda tangan digital Authenticode. AppSentry memakai analisis statis, artinya kita cukup membaca cetak birunya tanpa pernah menjalankan programnya sama sekali, beda dengan analisis dinamis yang harus mengeksekusi file di sandbox.\n\n"
+            "Alurnya jalan dalam tiga tahap terisolasi. File masuk lalu divalidasi ekstensi, header MZ/PE, dan ukuran maksimal 50 MB di dalam worker subprocess terpisah dengan waktu maksimal 25 detik dan soket jaringan diblokir, lalu thrember v3 menghitung 2.568 fitur statis sambil menghapus file sementara begitu selesai, kemudian LightGBM mengeluarkan skor risiko dan TreeSHAP menerjemahkannya ke Bahasa Indonesia tanpa memanggil API LLM eksternal.\n\n"
+            "Kalau dosen bertanya bedanya dengan Windows Defender atau McAfee, jawabannya simpel. Antivirus biasa adalah satpam di dalam ruangan yang memantau program saat sudah berjalan dan sering mengirim sampel ke cloud, sementara AppSentry adalah mesin X-ray sekaligus penerjemah di pintu depan sebelum installer diklik, sehingga keduanya saling melengkapi.",
+        ),
+        (
+            s5,
+            "Tabel ini menunjukkan posisi AppSentry dibanding pendekatan yang sudah umum dipakai. VirusTotal akurat tapi butuh unggah cloud, antivirus konvensional jalan di lokal tapi peringatannya terlalu teknis, MobSF fokus ke aplikasi seluler Android dan iOS bukan Windows PE, sedangkan model riset EMBER cuma mengeluarkan angka probabilitas tanpa penjelasan.\n\n"
+            "Kita ambil jalur tengah lewat tiga hal baru yang praktis buat UMKM. Pertama, penjelasan TreeSHAP dirangkai secara deterministik ke Bahasa Indonesia tanpa API LLM sehingga gratis, jalan luring, dan bebas halusinasi. Kedua, kalibrasi tiga tingkat memberi zona tengah Risiko Sedang di 0,45 sampai kurang dari 0,50 supaya aplikasi kasir lokal sah tanpa sertifikat digital mahal tidak langsung diblokir. Ketiga, Safe Demo Mode memakai tiga vektor angka asli EMBER2024 sehingga kita bisa demo aman tanpa menyimpan malware aktif di repositori.",
+        ),
+        (
+            s6,
+            "Dataset yang kita pakai adalah EMBER2024 dari riset KDD 2025 dengan ekstraktor resmi thrember v3 yang mengubah tiap file PE menjadi 2.568 angka dalam 12 kelompok fitur, seperti imports, histogram, byteentropy, section, strings, sampai authenticode. Pemisahan datanya sengaja memakai temporal split berdasarkan minggu kemunculan pertama, yaitu 500.000 data latih di Minggu 1 sampai 44, 100.000 data validasi di Minggu 45 sampai 52, dan 150.000 data uji masa depan di Minggu 53 sampai 64, dengan nol persen duplikasi hash SHA-256.\n\n"
+            "Kenapa pembagian waktu ini penting? Kalau data diacak begitu saja, salinan keluarga malware yang mirip bisa bocor ke data latih dan data uji sehingga akurasinya kelihatan tinggi secara semu. Temporal split itu seperti belajar pakai soal 2024 lalu diuji pakai soal baru 2025. Di sini kita membandingkan empat algoritma yang semuanya dilatih dari awal di Colab tanpa unduh bobot siap pakai, yaitu Rule Heuristic, Logistic Regression, Random Forest, dan LightGBM leaf-wise GBDT plus TreeSHAP yang berhenti otomatis di iterasi 875.",
+        ),
+        (
+            s7,
+            "Di 150.000 data uji masa depan, selisih antar algoritma kelihatan jelas. Rule Heuristic cuma dapat akurasi 58,68 persen dengan false positive rate 68,24 persen, artinya terlalu sering salah menuduh aplikasi aman sebagai berbahaya. Logistic Regression terlalu kaku dengan recall 64,98 persen sehingga banyak malware lolos, sedangkan Random Forest memang kuat di 95,82 persen tapi ukurannya berat mencapai 22,58 MB.\n\n"
+            "LightGBM menang karena cara kerjanya memang pas untuk 2.568 fitur tabular yang jarang. Model ini membangun pohon keputusan secara bertahap supaya tiap pohon baru menutup kesalahan pohon sebelumnya, memakai histogram dan pertumbuhan leaf-wise sehingga tetap akurat tapi ramping. Hasil akhirnya pada skala 500.000 sampel mencapai akurasi 97,77 persen jauh di atas batas minimal 85 persen, precision 98,45 persen, recall 96,29 persen, ROC-AUC 0,9976, FPR cuma 1,13 persen, ukuran file hanya 12,07 MB, dan waktu inferensi 0,039 milidetik per berkas.",
+        ),
+        (
+            s8,
+            "Grafik kiri adalah kurva ROC yang mengukur seberapa rapi model memisahkan file aman dan berbahaya di berbagai ambang batas. Kurva LightGBM 500K menempel tajam di pojok kiri atas dengan nilai ROC-AUC 0,9976 dan PR-AUC 0,9971, artinya pemisahan kedua kelas sangat tegas.\n\n"
+            "Supaya angkanya lebih kebayang, lihat empat kotak confusion matrix di sebelah kanan dari total 150.000 berkas uji. Ada 85.067 berkas aman yang ditebak benar dan 61.593 malware yang berhasil tertangkap. Kesalahan salah tuduh atau false positive cuma 968 berkas atau 1,13 persen, sementara yang lolos atau false negative ada 2.372 berkas atau 3,71 persen. Angka false negative itulah alasan kita selalu menegaskan AppSentry sebagai penyaring awal, bukan satu-satunya benteng keamanan.",
+        ),
+        (
+            s9,
+            "Untuk tahu sinyal mana yang paling berpengaruh, kita melakukan dua pengecekan yaitu grafik TreeSHAP global di kiri dan uji ablasi zero-masking di kanan. Di uji ablasi, tiap kelompok fitur dimatikan menjadi nol satu per satu lalu kita lihat seberapa besar akurasi turun. Ketika struktur section PE dimatikan, akurasi turun paling tajam sebesar minus 2,05 persen, diikuti imports API Windows minus 1,53 persen, tanda tangan authenticode minus 0,53 persen, dan peringatan parser PE minus 0,23 persen.\n\n"
+            "Di sisi pengguna, TreeSHAP lewat fungsi bawaan LightGBM pred_contrib=True menghitung kontribusi matematis tiap fitur terhadap skor risiko, lalu kita jumlahkan ke dalam 12 kelompok fitur. Tiga kelompok pendorong terbesar digabung dengan fakta asli dari parser PE seperti tidak adanya tanda tangan digital atau entropi section yang tinggi, lalu diterjemahkan secara deterministik ke Bahasa Indonesia agar pengguna tahu alasan skor tersebut.",
+        ),
+        (
+            s10,
+            "Bagian ini sengaja kita tampilkan secara jujur sebagai batas ilmiah dari analisis statis. Saat diuji pada 6.315 sampel Challenge Set yang sengaja dibungkus packer agresif atau dienkripsi, recall model turun ke 44,21 persen. Penurunan ini masuk akal karena kode berbahaya baru terbuka saat program benar-benar dijalankan di memori, sesuatu yang memang tidak bisa dilihat oleh pembacaan statis tanpa sandbox.\n\n"
+            "Karena itu AppSentry tidak pernah menjanjikan keamanan seratus persen. Saat entropi section tinggi terdeteksi, laporan otomatis memberi peringatan verifikasi manual dan zona Risiko Sedang 0,45 sampai 0,50 mendorong pemilik usaha mengecek penerbit resmi terlebih dulu. Jadi posisinya jelas sebagai penyaring awal pra-instalasi yang berdampingan dengan antivirus waktu-nyata seperti Windows Defender.",
+        ),
+        (
+            s11,
+            "Seluruh kontrol keamanan dan kode sudah lolos 18 dari 18 pengujian pytest serta 49 tautan repositori tanpa ada yang rusak. Menariknya, meski file yang dipindai adalah installer Windows PE, aplikasi AppSentry sendiri murni Python sehingga jalan lintas OS dan bisa langsung saya demo di laptop Arch Linux lewat perintah streamlit run app/streamlit_app.py. Saat demo 60 sampai 90 detik nanti, tunjukkan badge offline, jalankan Mode Demo Aman untuk sampel Risiko Tinggi lalu Risiko Rendah, buka grafik TreeSHAP, lalu tunjukkan ekspor HTML atau PDF serta riwayat SQLite opsional.\n\n"
+            "Untuk validasi manusia, studi pemahaman terhadap 18 responden dewasa lewat Google Forms dengan 100 persen persetujuan mencatat akurasi keputusan 88,9 persen, termasuk 100 persen tepat di Risiko Tinggi dan 94,4 persen di Risiko Sedang. Skor keterpahaman naik dari 2,33 ke 3,56 atau plus 1,22 poin, kejelasan langkah naik dari 2,67 ke 3,39, dan 72,2 persen memilih format AppSentry. Sementara 27,8 persen yang memilih format mentah sejalan dengan keberadaan 3 responden berlatar teknik yang memang terbiasa membaca angka probabilitas serta tampilan Google Forms yang masih berupa teks polos. Adapun uji lapangan 20 sampai 30 file Windows bersih masih berstatus belum ada data karena tidak ada angka yang kami rekayasa.",
+        ),
+        (
+            s12,
+            "AppSentry membuktikan bahwa deteksi risiko malware statis berakurasi tinggi tetap bisa jalan 100 persen luring di laptop biasa tanpa mengorbankan privasi data UMKM. Model LightGBM 500K meraih akurasi 97,77 persen, ROC-AUC 0,9976, dan FPR 1,13 persen pada 150.000 sampel uji masa depan, sementara studi 18 responden membuktikan laporan Bahasa Indonesia meningkatkan keterpahaman secara nyata.\n\n"
+            "Pembagian kontribusi Kelompok 2 adalah 50 persen saya Timothy untuk arsitektur, pipeline ML Colab, isolasi PE, aplikasi Streamlit, laporan akhir, dan dek, 25 persen Nathan untuk perbaikan kompatibilitas Windows di PR nomor 1 pada .gitattributes serta extractor.py, perumusan SDG 9, tinjauan metrik, uji biner bersih, dan sesi tanya jawab, serta 25 persen Cornelius untuk tinjauan UX UMKM, fasilitasi studi 18 responden, video demo, dan penyampaian. Kalau nanti ada pertanyaan Q&A soal kenapa tidak pakai Deep Learning, ingatkan bahwa di data tabular jarang 2.568 fitur, LightGBM lebih akurat, cuma 12,07 MB, jalan 0,039 milidetik, dan punya TreeSHAP bawaan, seluruh model dilatih mandiri dari awal tanpa bobot unduhan, dan penggunaan Generative AI tetap dijaga di kategori Partial Use maksimal 50 persen sesuai log. Terima kasih, silakan jika ada pertanyaan.",
+        ),
+    ]
+    for sl, note_txt in slide_notes:
+        set_slide_notes(sl, note_txt)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(OUT_PATH))
@@ -1206,7 +1331,21 @@ def build_deck() -> None:
         assert banned not in used_fonts, f"Banned font {banned} found in pptx"
     xml_dump = "".join(slide._element.xml for slide in prs.slides).upper()
     assert "18323D" not in xml_dump, "Old dark inverted plate #18323D still present"
-    print(f"Built {OUT_PATH} | slides={len(prs.slides)} | fonts={sorted(used_fonts)} | lint=PASS")
+
+    # Lint presenter notes across all slides
+    notes_count = 0
+    for idx, slide in enumerate(prs.slides, 1):
+        ntxt = slide.notes_slide.notes_text_frame.text.strip()
+        assert len(ntxt) > 0, f"Slide {idx} missing presenter notes"
+        assert "\u2014" not in ntxt and "\u2013" not in ntxt, f"Banned dash in slide {idx} notes"
+        assert ";" not in ntxt, f"Banned semicolon in slide {idx} notes"
+        assert "colab ultra" not in ntxt.lower(), f"'Colab Ultra' found in slide {idx} notes"
+        nlow = ntxt.lower()
+        for word in AI_CLICHES:
+            assert word not in nlow, f"AI cliche '{word}' found in slide {idx} notes"
+        notes_count += 1
+
+    print(f"Built {OUT_PATH} | slides={len(prs.slides)} | notes={notes_count}/{len(prs.slides)} | fonts={sorted(used_fonts)} | lint=PASS")
 
 
 if __name__ == "__main__":

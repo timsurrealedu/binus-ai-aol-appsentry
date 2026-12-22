@@ -12,9 +12,9 @@ uv pip install -e ".[dev]"
 uv pip install "git+https://github.com/FutureComputing4AI/EMBER2024.git"
 ```
 
-## 2. Memasang Artefak Model dari Google Colab Ultra
+## 2. Memasang Artefak Model dari Google Colab
 
-1. Jalankan `notebooks/01_data_audit_temporal_split.ipynb` sampai `notebooks/04_final_eval_ablation_error_analysis.ipynb` di Google Colab Ultra.
+1. Jalankan `notebooks/01_data_audit_temporal_split.ipynb` sampai `notebooks/04_final_eval_ablation_error_analysis.ipynb` di Google Colab.
 2. Salin berkas berikut dari Google Drive (`AppSentry_AoL/`) ke folder `models/` di repositori lokal:
    - `models/lightgbm_appsentry.txt`
    - `models/model_metadata.json`

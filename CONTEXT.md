@@ -1,6 +1,6 @@
 # AppSentry — Pipeline Context
 
-The flow in one line: audit EMBER2024 temporally on Colab Ultra, train and calibrate LightGBM from scratch, wrap in an isolated local Streamlit MVP, evaluate with real UMKM users, and ship the PKM-KC deliverables.
+The flow in one line: audit EMBER2024 temporally on Colab, train and calibrate LightGBM from scratch, wrap in an isolated local Streamlit MVP, evaluate with real UMKM users, and ship the PKM-KC deliverables.
 
 | Stage | Job | Contract |
 | :--- | :--- | :--- |

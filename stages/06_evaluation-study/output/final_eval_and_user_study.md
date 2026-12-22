@@ -2,7 +2,7 @@
 
 ## 1. Evaluasi Kuantitatif Temporal (EMBER2024 Untouched Test Set: 150.000 Sampel)
 
-Seluruh metrik berikut berasal langsung dari eksekusi `notebooks/04_final_eval_and_shap.ipynb` pada **Google Colab Ultra** menggunakan split temporal murni (`Weeks 53–64`, `0%` duplikasi SHA-256 terhadap data latih/validasi):
+Seluruh metrik berikut berasal langsung dari eksekusi `notebooks/04_final_eval_and_shap.ipynb` pada **Google Colab** menggunakan split temporal murni (`Weeks 53–64`, `0%` duplikasi SHA-256 terhadap data latih/validasi):
 
 | Model | Akurasi Test | Precision | Recall | Macro-F1 | ROC-AUC | PR-AUC | FPR | Ukuran Artefak |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -22,8 +22,52 @@ Seluruh metrik berikut berasal langsung dari eksekusi `notebooks/04_final_eval_a
 - **Skrip Eksekusi Siap Pakai:** `.venv/bin/python _tools/run_benign_pe_test.py --input-dir <folder_pe_bersih>`
 - **Output Target:** `stages/06_evaluation-study/output/benign_pe_results.json` (mengukur False Positive Rate lokal dan rata-rata latensi milidetik per berkas).
 
-## 3. Studi Pemahaman Pengguna Non-Teknis (10–15 Responden)
+## 3. Studi Pemahaman Pengguna Non-Teknis (18 Responden)
 
-- **Status:** `[MENUNGGU DATA NYATA]`
-- **Sampel Studi Tersedia:** `docs/study_samples/` (`sample_a_low.html`, `sample_b_medium.html`, `sample_c_high.html` beserta pasangan metrik mentah `raw_*.txt`) hasil ekspor `_tools/export_study_samples.py`.
-- **Kuesioner & Skrip Analisis:** Isi `docs/user_study_responses.csv` lalu jalankan `.venv/bin/python _tools/analyze_user_study.py` untuk menghasilkan `stages/06_evaluation-study/output/user_study_summary.json`.
+- **Status:** Selesai (`n = 18`, melampaui target 10–15 responden dewasa)
+- **Instrumen & Sumber Data:** Google Form anonim berbahasa Indonesia (~3 menit, `18/18` persetujuan *informed consent*) dengan desain perbandingan berpasangan (*within-subject*) antara keluaran teknis mentah dan laporan AppSentry pada 3 sampel EMBER2024 (`docs/study_samples/`). Ekstrak agregat terverifikasi tersimpan di `stages/06_evaluation-study/output/user_study_viewanalytics_raw.json` (ID Form `1Bwxk-sYmaytqzJn072vTTkcik4Kf_kzrJB3meyip1qE`, dikumpulkan `2026-12-22`) dan diolah oleh `_tools/analyze_user_study.py` menjadi `stages/06_evaluation-study/output/user_study_summary.json`. Data baris per peserta tetap tersimpan pada Google Sheet privat sehingga `docs/user_study_responses.csv` dibiarkan kosong (tanpa baris sintetis).
+
+### 3.1 Profil Responden (`n = 18`)
+
+| Peran / Profesi (`[role]`) | Jumlah | Persentase |
+| :--- | :---: | :---: |
+| Mahasiswa Non-IT | 8 | 44,4% |
+| Karyawan Umum | 6 | 33,3% |
+| Pemilik UMKM | 2 | 11,1% |
+| Lainnya | 2 | 11,1% |
+| Staf Admin / Kasir | 0 | 0,0% |
+| **Total (Persetujuan Dewasa)** | **18** | **100,0%** |
+
+Kelompok bidang usaha / aktivitas utama (`[sme_domain]`, 18 entri asli): **Jasa** (3), **Kuliner** (2), **Pendidikan** (2: `Pendidikan`, `Pendidikan `), **Usaha / Kreatif Lainnya** (2: `Distributor Rak Gudang`, `Fashion Design`), **Mahasiswa Non-IT / Umum** (3: `Mahasiswa`, `Mahasiswa Kedokteran`, `mahasiswa non it`), **Karyawan / Non-UMKM** (3: `Karyawan `, `Non UMKM`, `Non umkm`), serta **Latar Teknik / Lab** (3: `Asisten lab `, `Teknik Elektro`, `robotika`).
+
+### 3.2 Ketepatan Keputusan pada 3 Skenario EMBER2024
+
+| Skenario Uji | Skor Model AppSentry | Jawaban Tepat | Distribusi Pilihan Responden (`n = 18`) |
+| :--- | :---: | :---: | :--- |
+| **Sampel A — Risiko Rendah** (`ember2024_risiko_rendah.exe`) | 0,0% | **13/18 (72,2%)** | Pasang dari sumber resmi + antivirus aktif (13), Tunda & verifikasi pengembang (3), Jangan dipasang (2) |
+| **Sampel B — Risiko Sedang** (`ember2024_risiko_sedang.exe`) | 48,5% | **17/18 (94,4%)** | Periksa ulang sumber & penerbit resmi (17), Hapus permanen (1), Langsung pasang tanpa cek (0) |
+| **Sampel C — Risiko Tinggi** (`ember2024_risiko_tinggi.exe`) | 100,0% | **18/18 (100,0%)** | Jangan pasang/jalankan + unduh resmi & pindai antivirus (18) |
+| **Akurasi Keputusan Keseluruhan** | — | **48/54 (88,9%)** | Rata-rata **2,67 / 3,00** keputusan tepat per responden |
+
+Kehati-hatian ekstra pada Sampel A (5 responden memilih menunda atau tidak memasang) sejalan dengan munculnya indikator `2 peringatan parsing header` pada rincian Sampel A. Sementara itu, ketepatan `94,4%` pada Sampel B memvalidasi efektivitas zona tengah *Risiko Sedang* (`0,45 <= p < 0,50`).
+
+### 3.3 Perbandingan Skala Likert (1–5) dan Preferensi Format
+
+| Dimensi Evaluasi | Rata-rata (SD) | Median | Skor >= 4 | Selisih vs. Mentah | Distribusi (`1 / 2 / 3 / 4 / 5`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Keterpahaman — Laporan Teknis Mentah | 2,33 (1,14) | 2,5 | 3/18 (16,7%) | — | `6 / 3 / 6 / 3 / 0` |
+| **Keterpahaman — AppSentry (ID)** | **3,56 (1,20)** | **3,5** | **9/18 (50,0%)** | **+1,22 (+52,4%)** | `1 / 2 / 6 / 4 / 5` |
+| Kejelasan Tindakan — Laporan Teknis Mentah | 2,67 (1,08) | 3,0 | 5/18 (27,8%) | — | `3 / 5 / 5 / 5 / 0` |
+| **Kejelasan Tindakan — AppSentry (ID)** | **3,39 (1,14)** | **3,5** | **9/18 (50,0%)** | **+0,72 (+27,0%)** | `1 / 3 / 5 / 6 / 3` |
+| Keyakinan Keputusan (AppSentry) | 3,33 (0,77) | 3,0 | 7/18 (38,9%) | — | `0 / 2 / 9 / 6 / 1` |
+
+- **Preferensi Format:** **13/18 responden (72,2%)** memilih **AppSentry**, sedangkan **5/18 responden (27,8%)** memilih format **Raw** (selaras dengan keberadaan subkelompok berlatar teknik: Teknik Elektro, robotika, dan asisten laboratorium).
+
+### 3.4 Masukan Kualitatif Responden (4 Komentar Substantif dari 5 Isian Opsional)
+
+1. *"buat laporan menggunakan bahasa sehari2 dengan penjelasan yang lebih rinci supaya pengguna awam lebih mudah membaca laporan"*
+2. *"Format dibuat lebih dan diberi warna2"* (Google Form menampilkan teks polos tanpa lencana warna HTML/Streamlit, mengonfirmasi relevansi kode warna visual pada aplikasi asli).
+3. *"Buat lebih sederhana, prioritaskan risiko, riwayat pemeriksaan dan monitoring"*
+4. *"jaga link agar tidak mudah terkontaminasi terpercaya"*
+
+*(1 isian opsional lainnya berupa tanda `"-"`.)*

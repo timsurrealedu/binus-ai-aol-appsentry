@@ -66,13 +66,13 @@ Confirm these 4 items with **Pak Satriadi Putra Santika (D7271)** before finaliz
 
 ---
 
-## 3. System Architecture & Google Colab Ultra Compute Strategy
+## 3. System Architecture & Google Colab Compute Strategy
 
 ### 3.1 End-to-End Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Colab["Google Colab Ultra (Training & Evaluation)"]
+    subgraph Colab["Google Colab (Training & Evaluation)"]
         D["EMBER2024 Win32/Win64 Dataset"] --> A["Temporal 3-Way Split & Audit"]
         A --> V["thrember Vectorizer (2,568 dims)"]
         V --> M["Train From Scratch: Rule / LogReg / RF / LightGBM"]
@@ -92,13 +92,13 @@ flowchart LR
     end
 ```
 
-### 3.2 Google Colab Ultra Compute Strategy
-The initial proposal conservatively scoped 20,000–50,000 rows assuming standard laptop RAM limits. **Google Colab Ultra** removes that bottleneck and gives us a decisive quality advantage:
+### 3.2 Google Colab Compute Strategy
+The initial proposal conservatively scoped 20,000–50,000 rows assuming standard laptop RAM limits. **Google Colab** removes that bottleneck and gives us a decisive quality advantage:
 
 - **Primary Runtime:** **High-RAM CPU runtime** (50–170 GB RAM) is optimal for `thrember` feature vectorization, `scikit-learn`, and multi-core `LightGBM` histogram training (faster and numerically cleaner than GPU for 2,568-dim tabular data). GPU runtimes (L4/A100) can optionally be used for sanity-checking additional models if needed, though LightGBM CPU will be fast enough.
 - **Two-Stage Scaling Ladder:**
   1. **Stage A — Rapid Sanity Prototype (10–15 min):** 50,000 train / 10,000 temporal validation / 20,000 temporal test rows. Validates zero `sha256` leakage, exact feature parity, metric pipeline, and baseline behavior end-to-end.
-  2. **Stage B — Production Scale (Colab Ultra Advantage):** Scale up to **300,000–500,000+ samples** — or the **full EMBER2024 Win32 + Win64 dataset** (~1.56M Win32 + ~520K Win64 train across Weeks 1–52; ~360K Win32 + ~120K Win64 test across Weeks 53–64). Training on 10x–40x more temporal data directly drives temporal test accuracy well past the **85% rubric threshold** (expected **93–97%+**) while still producing a compact **10–30 MB** LightGBM model that runs in **< 100 ms** on any student laptop.
+  2. **Stage B — Production Scale (Colab Advantage):** Scale up to **300,000–500,000+ samples** — or the **full EMBER2024 Win32 + Win64 dataset** (~1.56M Win32 + ~520K Win64 train across Weeks 1–52; ~360K Win32 + ~120K Win64 test across Weeks 53–64). Training on 10x–40x more temporal data directly drives temporal test accuracy well past the **85% rubric threshold** (expected **93–97%+**) while still producing a compact **10–30 MB** LightGBM model that runs in **< 100 ms** on any student laptop.
   3. **Bonus Robustness Stress-Test:** Evaluate our trained model on EMBER2024's official **Challenge Set** (6,315 evasive malicious files that initially evaded AVs) to enrich the Discussion & Limitations section.
 - **Google Drive Persistence Layout:**
   ```text
@@ -146,7 +146,7 @@ aol/
 ├── PROJECT_PLAN.md                 # This execution plan
 ├── README.md                       # Setup, quickstart & overview
 ├── pyproject.toml / requirements.txt
-├── notebooks/                      # Executed on Google Colab Ultra
+├── notebooks/                      # Executed on Google Colab
 │   ├── 01_data_audit_temporal_split.ipynb
 │   ├── 02_baselines_rule_logreg.ipynb
 │   ├── 03_main_models_tuning_calibration.ipynb
@@ -164,7 +164,7 @@ aol/
 ├── app/
 │   ├── streamlit_app.py            # Main UI (4-tab navigation + Safe Demo Mode)
 │   └── components/                 # Reusable cards, charts, Indonesian copy
-├── models/                         # Compact exported artifacts from Colab Ultra
+├── models/                         # Compact exported artifacts from Colab
 │   ├── lightgbm_appsentry.txt
 │   ├── baseline_logreg.joblib
 │   ├── model_metadata.json         # Thresholds, feature_dim=2568, version, metrics
@@ -200,10 +200,10 @@ aol/
   4. Initialize `docs/AI_USAGE_LOG.md` so every team member logs AI usage in real time.
 - **Definition of Done:** Lecturer confirmations documented; repo initialized; all 3 members have pushed at least 1 setup commit; `pytest` runs cleanly.
 
-### Phase 1 (Proposal Week 2): Data Acquisition, Temporal Audit & Parity Proof (Colab Ultra)
+### Phase 1 (Proposal Week 2): Data Acquisition, Temporal Audit & Parity Proof (Colab)
 - **Lead:** Nathan | **Support:** Timothy
 - **Tasks:**
-  1. On **Google Colab Ultra (High-RAM CPU)**, download EMBER2024 `Win32` and `Win64` datasets via `thrember.download_dataset`.
+  1. On **Google Colab (High-RAM CPU)**, download EMBER2024 `Win32` and `Win64` datasets via `thrember.download_dataset`.
   2. Audit dataset schema, missing/invalid values, label balance (`0` benign / `1` malicious), and `Win32` vs `Win64` counts.
   3. Enforce **strict temporal 3-way split** using EMBER2024 timestamps (`first_seen` week):
      - **Train:** Weeks 1–44
@@ -214,7 +214,7 @@ aol/
   6. Run feature parity check between `thrember.PEFeatureExtractor()` and vectorized dataset rows.
 - **Definition of Done:** `01_data_audit_temporal_split.ipynb` completes cleanly; zero hash leakage verified; `split_manifest.json` saved; parity test passes.
 
-### Phase 2 (Proposal Week 3): Evaluation Harness & Baselines (Colab Ultra)
+### Phase 2 (Proposal Week 3): Evaluation Harness & Baselines (Colab)
 - **Lead:** Nathan | **Support:** Timothy
 - **Tasks:**
   1. Build reusable evaluation function reporting: **Confusion Matrix, Accuracy, Precision, Recall (Malicious), FNR, FPR, Macro-F1, ROC-AUC, PR-AUC, inference time (ms/file), and model size (MB)**.
@@ -223,7 +223,7 @@ aol/
   4. Log baseline results on Validation (and save scripts for final Test evaluation).
 - **Definition of Done:** `02_baselines_rule_logreg.ipynb` produces reproducible baseline metrics; both baselines run on the exact same feature schema and splits.
 
-### Phase 3 (Proposal Week 4): Main Models, Tuning & Calibration (Colab Ultra)
+### Phase 3 (Proposal Week 4): Main Models, Tuning & Calibration (Colab)
 - **Lead:** Nathan | **Support:** Timothy
 - **Tasks:**
   1. Train **Random Forest** (`n_jobs=-1`) as secondary tree ensemble comparison.
@@ -260,7 +260,7 @@ aol/
 - **Tasks:**
   1. **One-Time Untouched Temporal Test Evaluation (`04_final_eval_ablation_error_analysis.ipynb`):** Run all 4 models once on the held-out Weeks 53–64 test set; freeze final numbers in `models/eval_summary.json`.
   2. **Ablation & Error Analysis:**
-     - Compare Stage A (50K) vs. Stage B (Colab Ultra scale) performance.
+     - Compare Stage A (50K) vs. Stage B (Colab scale) performance.
      - Run feature-group ablation (e.g., impact of removing Authenticode / section / import features).
      - Inspect False Positives (e.g., UPX-packed benign tools, unsigned utilities) and False Negatives (packed/evasive malware), plus optional **EMBER2024 Challenge Set** test.
      - Test 20–30 clean modern SME/office Windows utilities (e.g., 7-Zip, LibreOffice, Notepad++, PDF/POS installers, Python, VS Code components) to measure real-world benign FPR.
@@ -336,8 +336,8 @@ Maintain this table continuously so the final **Generative AI Use Declaration Fo
 | # | Risk | Likelihood | Impact | Early Warning Trigger | Mitigation & Fallback |
 | :--- | :--- | :---: | :---: | :--- | :--- |
 | **1** | **Feature extractor mismatch** between training data & live uploads | Medium | Critical | Parity unit test fails or live predictions are random | Use `thrember.PEFeatureExtractor()` for *both* dataset verification & live extraction; fallback to `EMBER2018` only if blocked |
-| **2** | **Colab Ultra disconnect / disk exhaustion** during full EMBER2024 download | Medium | High | Colab disk > 80% or session timeout during vectorization | Stream/download `Win32` & `Win64` only, process in shards, checkpoint immediately to Google Drive |
-| **3** | **Temporal test accuracy approaches 85% floor** | Low–Med | Critical | Stage A 50K accuracy < 88% | Leverage Colab Ultra to scale to 500K–2.08M rows, tune LightGBM regularization, calibrate thresholds on Validation set |
+| **2** | **Colab disconnect / disk exhaustion** during full EMBER2024 download | Medium | High | Colab disk > 80% or session timeout during vectorization | Stream/download `Win32` & `Win64` only, process in shards, checkpoint immediately to Google Drive |
+| **3** | **Temporal test accuracy approaches 85% floor** | Low–Med | Critical | Stage A 50K accuracy < 88% | Leverage Colab to scale to 500K–2.08M rows, tune LightGBM regularization, calibrate thresholds on Validation set |
 | **4** | **High False Positives on unsigned benign UMKM/OSS tools** | Medium | High | > 10% FPR on clean local Windows test set | Inspect SHAP drivers (e.g., over-reliance on missing Authenticode), adjust `τ_high` on Validation PR curve, add clear Medium-risk nuance |
 | **5** | **`.NET` or packed PE parsing edge cases** | Medium | Medium | `pefile` raises exception or hangs on valid `.exe` | Catch parser exceptions cleanly in `extractor_worker.py` and return `"Tidak dapat dianalisis"` |
 | **6** | **PDF library breaks on Windows/Linux** (`weasyprint` native libs) | High (if used) | Medium | Import error on teammate's laptop | Standardize on pure-Python **`fpdf2`** + **`Jinja2`** HTML |

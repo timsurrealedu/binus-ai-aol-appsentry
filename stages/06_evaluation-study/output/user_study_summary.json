@@ -1,0 +1,168 @@
+{
+  "source": "stages/06_evaluation-study/output/user_study_viewanalytics_raw.json",
+  "form_id": "1Bwxk-sYmaytqzJn072vTTkcik4Kf_kzrJB3meyip1qE",
+  "collected_at": "2026-12-22",
+  "n_participants": 18,
+  "consent_count": 18,
+  "consent_pct": 100.0,
+  "understandability_raw_mean": 2.33,
+  "understandability_appsentry_mean": 3.56,
+  "understandability_delta": 1.22,
+  "actionability_raw_mean": 2.67,
+  "actionability_appsentry_mean": 3.39,
+  "actionability_delta": 0.72,
+  "confidence_mean": 3.33,
+  "appsentry_preference_count": 13,
+  "appsentry_preference_pct": 72.2,
+  "roles": {
+    "Mahasiswa Non-IT": 8,
+    "Karyawan Umum": 6,
+    "Lainnya": 2,
+    "Pemilik UMKM": 2
+  },
+  "sme_domains_raw": {
+    "Jasa": 3,
+    "Kuliner": 2,
+    "Pendidikan": 1,
+    "Mahasiswa Kedokteran": 1,
+    "Non UMKM": 1,
+    "Pendidikan ": 1,
+    "Asisten lab ": 1,
+    "Karyawan ": 1,
+    "Fashion Design": 1,
+    "Mahasiswa": 1,
+    "Teknik Elektro": 1,
+    "robotika": 1,
+    "Non umkm": 1,
+    "Distributor Rak Gudang": 1,
+    "mahasiswa non it": 1
+  },
+  "sme_domain_groups": {
+    "Jasa": 3,
+    "Kuliner": 2,
+    "Pendidikan": 2,
+    "Mahasiswa Non-IT / Umum": 3,
+    "Karyawan / Non-UMKM": 3,
+    "Latar Teknik / Lab": 3,
+    "Usaha / Kreatif Lainnya": 2
+  },
+  "sample_accuracy": {
+    "sample_a_low": {
+      "correct_count": 13,
+      "total": 18,
+      "pct": 72.2,
+      "distribution": {
+        "Bisa dipasang selama diunduh dari sumber resmi penerbit dan antivirus tetap aktif": 13,
+        "Tunda pemasangan dan verifikasi ulang nama pengembang": 3,
+        "Jangan dipasang sama sekali di komputer usaha": 2
+      }
+    },
+    "sample_b_medium": {
+      "correct_count": 17,
+      "total": 18,
+      "pct": 94.4,
+      "distribution": {
+        "Periksa ulang sumber unduhan dan pastikan pengembang/penerbit resmi sebelum memasang": 17,
+        "Hapus permanen tanpa mengecek pengirimnya": 1
+      }
+    },
+    "sample_c_high": {
+      "correct_count": 18,
+      "total": 18,
+      "pct": 100.0,
+      "distribution": {
+        "Jangan pasang atau jalankan; unduh ulang hanya dari situs resmi dan pindai dengan antivirus": 18
+      }
+    },
+    "overall": {
+      "correct_judgments": 48,
+      "total_judgments": 54,
+      "pct": 88.9,
+      "avg_correct_out_of_3": 2.67
+    }
+  },
+  "scale_stats": {
+    "understandability_raw": {
+      "n": 18,
+      "mean": 2.33,
+      "sd": 1.14,
+      "median": 2.5,
+      "ge4_count": 3,
+      "ge4_pct": 16.7,
+      "dist": {
+        "1": 6,
+        "2": 3,
+        "3": 6,
+        "4": 3,
+        "5": 0
+      }
+    },
+    "understandability_appsentry": {
+      "n": 18,
+      "mean": 3.56,
+      "sd": 1.2,
+      "median": 3.5,
+      "ge4_count": 9,
+      "ge4_pct": 50.0,
+      "dist": {
+        "1": 1,
+        "2": 2,
+        "3": 6,
+        "4": 4,
+        "5": 5
+      }
+    },
+    "actionability_raw": {
+      "n": 18,
+      "mean": 2.67,
+      "sd": 1.08,
+      "median": 3.0,
+      "ge4_count": 5,
+      "ge4_pct": 27.8,
+      "dist": {
+        "1": 3,
+        "2": 5,
+        "3": 5,
+        "4": 5,
+        "5": 0
+      }
+    },
+    "actionability_appsentry": {
+      "n": 18,
+      "mean": 3.39,
+      "sd": 1.14,
+      "median": 3.5,
+      "ge4_count": 9,
+      "ge4_pct": 50.0,
+      "dist": {
+        "1": 1,
+        "2": 3,
+        "3": 5,
+        "4": 6,
+        "5": 3
+      }
+    },
+    "confidence_1_5": {
+      "n": 18,
+      "mean": 3.33,
+      "sd": 0.77,
+      "median": 3.0,
+      "ge4_count": 7,
+      "ge4_pct": 38.9,
+      "dist": {
+        "1": 0,
+        "2": 2,
+        "3": 9,
+        "4": 6,
+        "5": 1
+      }
+    }
+  },
+  "qualitative_feedback_total": 5,
+  "qualitative_feedback": [
+    "jaga link agar tidak mudah terkontaminasi terpercaya",
+    "Buat lebih sederhana, prioritaskan risiko, riwayat pemeriksaan dan monitoring",
+    "buat laporan menggunakan bahasa sehari2 dengan penjelasan yang lebih rinci supaya pengguna awam lebih mudah membaca laporan",
+    "Format dibuat lebih dan diberi warna2"
+  ]
+}

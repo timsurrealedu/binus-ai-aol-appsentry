@@ -1,6 +1,6 @@
 # 03_models-calibration - train RF and LightGBM and calibrate thresholds
 
-One job: train Random Forest and LightGBM from scratch on Colab Ultra, tune and calibrate 3 risk bands on Validation, verify native TreeSHAP, and export the compact model bundle.
+One job: train Random Forest and LightGBM from scratch on Colab, tune and calibrate 3 risk bands on Validation, verify native TreeSHAP, and export the compact model bundle.
 
 ## Inputs
 - Working (this run): `../02_baselines/output/baseline_metrics.json`

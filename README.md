@@ -43,6 +43,6 @@ python3 -I _tools/links.py
 - `main`: verified milestone releases
 - `dev`: integration branch
 - Feature branches off `dev`:
-  - `feat/data-ml` — **Nathan Jeremy Alexander Kurniawan** (EMBER2024, preprocessing, Colab Ultra training, technical eval)
+  - `feat/data-ml` — **Nathan Jeremy Alexander Kurniawan** (EMBER2024, preprocessing, Colab training, technical eval)
   - `feat/pipeline-sec` — **Timothy Sebastian Darmawan** (architecture, isolated PE pipeline, integration, presentation)
   - `feat/ui-reports` — **Cornelius Nathanael Bedu** (Streamlit UI, PDF/HTML reports, docs, user study)

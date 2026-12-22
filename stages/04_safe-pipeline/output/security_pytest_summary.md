@@ -13,4 +13,4 @@
 - `test_notebooks_syntax.py`: All 4 Colab notebooks parse cleanly (`ast.parse`) with zero `download_models()` calls.
 - `test_ui_copy_lint.py`: Zero em/en-dashes, zero external LLM APIs, and `AppTest` renders all 4 Streamlit tabs without exception.
 
-> **Pending for Stage 04 final `check.md = pass`:** Run `notebooks/01`–`03` on Google Colab Ultra and drop `models/lightgbm_appsentry.txt` + `models/model_metadata.json` into `models/`.
+> **Pending for Stage 04 final `check.md = pass`:** Run `notebooks/01`–`03` on Google Colab and drop `models/lightgbm_appsentry.txt` + `models/model_metadata.json` into `models/`.

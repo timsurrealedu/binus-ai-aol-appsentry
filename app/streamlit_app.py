@@ -725,7 +725,7 @@ def _run_evaluation_tab() -> None:
                 <h2 class="appsentry-card-title">Evaluasi model temporal</h2>
               </div>
               <p class="appsentry-card-copy">
-                Jalankan Notebook 04 di Google Colab Ultra pada data uji temporal (Minggu 53 sampai 64), lalu salin berkas <code>eval_summary.json</code> ke folder <code>models/</code> untuk menampilkan perbandingan metrik di halaman ini.
+                Jalankan Notebook 04 di Google Colab pada data uji temporal (Minggu 53 sampai 64), lalu salin berkas <code>eval_summary.json</code> ke folder <code>models/</code> untuk menampilkan perbandingan metrik di halaman ini.
               </p>
             </section>
             """

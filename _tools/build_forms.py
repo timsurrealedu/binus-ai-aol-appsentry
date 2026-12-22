@@ -206,20 +206,20 @@ def new_doc_with_header(title: str, subtitle: str) -> Document:
         p_logo = doc.add_paragraph()
         p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_logo.paragraph_format.space_before = Pt(0)
-        p_logo.paragraph_format.space_after = Pt(8)
-        p_logo.add_run().add_picture(str(LOGO_PATH), width=Inches(1.55))
+        p_logo.paragraph_format.space_after = Pt(5)
+        p_logo.add_run().add_picture(str(LOGO_PATH), width=Inches(1.35))
 
     p_t = doc.add_paragraph()
     p_t.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_t.paragraph_format.space_before = Pt(0)
-    p_t.paragraph_format.space_after = Pt(3)
-    set_run_font(p_t.add_run(title), size=13.5, bold=True, color=BLACK)
+    p_t.paragraph_format.space_after = Pt(2)
+    set_run_font(p_t.add_run(title), size=13.0, bold=True, color=BLACK)
 
     p_s = doc.add_paragraph()
     p_s.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_s.paragraph_format.space_before = Pt(0)
-    p_s.paragraph_format.space_after = Pt(12)
-    set_run_font(p_s.add_run(subtitle), size=10.0, color=MUTED)
+    p_s.paragraph_format.space_after = Pt(8)
+    set_run_font(p_s.add_run(subtitle), size=9.5, color=MUTED)
     return doc
 
 
@@ -251,23 +251,24 @@ def build_ai_declaration() -> None:
         ["Date", "Member", "Category", "AI Tool", "Purpose & Human Verification", "Est. AI %"],
         [
             ["2026-12-09", "Timothy S. D.", "Idea & Writing", "Gemini (Antigravity)", "Synthesized AoL rubric into PROJECT_PLAN.md, rebuilt Proposal with OECD 2021 & BSSN 2025 citations, verified manually", "35% - 40%"],
-            ["2026-12-10", "Timothy S. D.", "Code & Pipeline", "Gemini (Antigravity)", "Scaffolded ICM stages, 4 Colab notebooks, isolated PE pipeline, Streamlit MVP, and 17 pytest cases (fixed signify & slices manually)", "40%"],
-            ["2026-12-10", "Timothy S. D.", "Colab & Evaluation", "Gemini (Antigravity)", "Executed notebooks 01-04 on Colab Ultra (500K/100K/150K), verified 97,77% accuracy & 0,9976 AUC, built Stage 06/07 scripts", "35%"],
-            ["2026-12-10", "Timothy S. D.", "Graphics & Docs", "Gemini (Antigravity)", "Revamped 11-slide PPTX (Morning Fjord) and expanded PKM-KC Final Report matching Proposal rules, visually audited all renders", "35%"],
+            ["2026-12-10", "Timothy S. D.", "Code & Pipeline", "Gemini (Antigravity)", "Scaffolded ICM stages, 4 Colab notebooks, isolated PE pipeline, Streamlit MVP, and 18 pytest cases (fixed signify & slices manually)", "40%"],
+            ["2026-12-10", "Timothy S. D.", "Colab & Evaluation", "Gemini (Antigravity)", "Executed notebooks 01-04 on Colab (500K/100K/150K), verified 97,77% accuracy & 0,9976 AUC, built Stage 06/07 scripts", "35%"],
+            ["2026-12-17", "Timothy S. D.", "Graphics & Docs", "Gemini (Antigravity)", "Rebuilt PKM-KC Final Report (PKM-KC 2026 layout, 7 sections) and 12-slide Morning Fjord PPTX, visually audited all renders", "35%"],
+            ["2026-12-22", "Timothy S. D.", "User Study & Docs", "Gemini (Antigravity)", "Archived 18-respondent Google Forms data, synced PR #1 into contributorship, formatted PKM-KC report (1.15 spacing, centered BAB, indents), audited PPTX, rebuilt forms, and uploaded to Drive (18/18 pytest)", "35%"],
         ],
         [0.85, 0.95, 1.00, 1.05, 2.35, 0.70],
-        font_size=8.8,
+        font_size=8.4,
     )
 
     p_decl = doc.add_paragraph()
     p_decl.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    p_decl.paragraph_format.space_before = Pt(2)
-    p_decl.paragraph_format.space_after = Pt(10)
-    p_decl.paragraph_format.line_spacing = 1.18
+    p_decl.paragraph_format.space_before = Pt(0)
+    p_decl.paragraph_format.space_after = Pt(6)
+    p_decl.paragraph_format.line_spacing = 1.12
     add_rich(
         p_decl,
-        "Kami menyatakan bahwa penggunaan Generative AI berada di bawah batas maksimal 50% (*Partial Use*), sementara perumusan masalah, pelatihan model dari awal di Google Colab Ultra, evaluasi metrik nyata (97,77% akurasi temporal pada 150.000 sampel dan 44,21% pada *Challenge Set*), serta verifikasi kode diverifikasi langsung oleh manusia. Tidak ada data studi pengguna ataupun hasil pemindaian aplikasi bersih yang direkayasa.",
-        size=10.0,
+        "Kami menyatakan bahwa penggunaan Generative AI berada di bawah batas maksimal 50% (*Partial Use*), sementara perumusan masalah, pelatihan model dari awal di Google Colab, evaluasi metrik nyata (97,77% akurasi temporal pada 150.000 sampel, 44,21% pada *Challenge Set*, dan 18 responden studi pengguna dengan akurasi keputusan 88,9% serta preferensi 72,2%), serta verifikasi kode diverifikasi langsung oleh manusia. Tidak ada baris responden ataupun hasil pemindaian aplikasi bersih yang direkayasa.",
+        size=9.4,
     )
 
     add_table(
@@ -309,21 +310,21 @@ def build_contributorship() -> None:
             [
                 "Timothy Sebastian Darmawan (Coordinator)",
                 "2902578396",
-                "Primary repository and technical lead (all core Git implementation commits): Phase 0 ICM scaffold, Proposal revision, Colab Ultra notebooks (01-04), EMBER2024 temporal split and LightGBM 500K training/calibration (97,77% acc, 0,9976 AUC, 12,07 MB), core src/appsentry/ isolated PE + TreeSHAP + HTML/PDF pipeline, 17/17 pytest suite, Streamlit MVP (app/), Stage 06/07 scripts, PKM-KC Final Report, and Presentation.",
+                "Primary repository and technical lead (core Git architecture, ML pipeline, MVP, and documentation commits): Phase 0 ICM scaffold, Proposal revision, Colab notebooks (01-04), EMBER2024 temporal split and LightGBM 500K training/calibration (97,77% acc, 0,9976 AUC, 12,07 MB), core src/appsentry/ isolated PE + TreeSHAP + HTML/PDF pipeline, 18/18 pytest suite, Streamlit MVP (app/), Stage 06/07 scripts, PKM-KC Final Report, and Presentation.",
                 "**50%**",
                 "__________",
             ],
             [
                 "Nathan Jeremy Alexander Kurniawan",
                 "2902558021",
-                "Problem scoping and SDG 9 alignment, EMBER2024 metric/ablation review, Stage 06 benign Windows PE field testing (_tools/run_benign_pe_test.py, 20 to 30 clean SME utilities), technical report review, and live presentation Q&A.",
+                "Windows compatibility fix via GitHub PR #1 (fix/windows-support, commit 9dacfec: .gitattributes LF line endings for LightGBM model .txt files and forwarding SYSTEMROOT, WINDIR, TEMP, TMP in src/appsentry/extractor.py), problem scoping and SDG 9 alignment, EMBER2024 metric/ablation review, Stage 06 benign Windows PE field testing (_tools/run_benign_pe_test.py, 20 to 30 clean SME utilities), technical report review, and live presentation Q&A.",
                 "**25%**",
                 "__________",
             ],
             [
                 "Cornelius Nathanael Bedu",
                 "2902594033",
-                "Indonesian UMKM UX review and user comprehension study facilitation (docs/study_samples/, 10 to 15 respondents in docs/user_study_responses.csv), 60 to 90s backup demo clip recording, report proofreading, and live presentation delivery.",
+                "Indonesian UMKM UX review and user comprehension study facilitation (docs/study_samples/, 18 respondents via Google Forms summarized in stages/06_evaluation-study/output/user_study_summary.json), 60 to 90s backup demo clip recording, report proofreading, and live presentation delivery.",
                 "**25%**",
                 "__________",
             ],
@@ -346,7 +347,7 @@ def build_contributorship() -> None:
     p_note.paragraph_format.line_spacing = 1.18
     add_rich(
         p_note,
-        "Pembagian 50% / 25% / 25% di atas mencerminkan implementasi teknis utama di repositori Git oleh Timothy Sebastian Darmawan bersama tanggung jawab bersama untuk validasi lapangan Tahap 06, peninjauan laporan, perekaman video demo, dan presentasi langsung oleh Nathan Jeremy Alexander Kurniawan serta Cornelius Nathanael Bedu.",
+        "Pembagian 50% / 25% / 25% di atas mencerminkan implementasi teknis utama di repositori Git oleh Timothy Sebastian Darmawan bersama perbaikan kompatibilitas Windows melalui PR #1 oleh Nathan Jeremy Alexander Kurniawan serta tanggung jawab bersama untuk validasi lapangan Tahap 06, peninjauan laporan, perekaman video demo, dan presentasi langsung oleh Nathan Jeremy Alexander Kurniawan serta Cornelius Nathanael Bedu.",
         size=9.5,
     )
 
