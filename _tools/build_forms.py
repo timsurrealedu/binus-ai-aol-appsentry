@@ -317,7 +317,7 @@ def build_contributorship() -> None:
             [
                 "Nathan Jeremy Alexander Kurniawan",
                 "2902558021",
-                "Windows compatibility fix via GitHub PR #1 (fix/windows-support, commit 9dacfec: .gitattributes LF line endings for LightGBM model .txt files and forwarding SYSTEMROOT, WINDIR, TEMP, TMP in src/appsentry/extractor.py), problem scoping and SDG 9 alignment, EMBER2024 metric/ablation review, Stage 06 benign Windows PE field testing (_tools/run_benign_pe_test.py, 20 to 30 clean SME utilities), technical report review, and live presentation Q&A.",
+                "Windows compatibility fix via GitHub PR #1 (fix/windows-support, commit 9dacfec: .gitattributes LF line endings for LightGBM model .txt files and forwarding SYSTEMROOT, WINDIR, TEMP, TMP in src/appsentry/extractor.py), hands-on prototype usability feedback collection (5 testers), problem scoping and SDG 9 alignment, EMBER2024 metric/ablation review, Stage 06 benign Windows PE field testing (_tools/run_benign_pe_test.py, 20 to 30 clean SME utilities), technical report review, and live presentation Q&A.",
                 "**25%**",
                 "__________",
             ],

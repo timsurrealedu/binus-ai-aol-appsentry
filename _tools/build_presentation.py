@@ -1060,7 +1060,7 @@ def build_deck() -> None:
         prs,
         "Purwarupa luring terverifikasi dan kesiapan validasi lapangan",
         (
-            f"Seluruh modul lolos uji otomatis dan studi {study_data['n_participants']} responden selesai, sedangkan uji biner bersih siap dijalankan."
+            f"18/18 uji otomatis, {study_data['n_participants']} responden kuesioner, dan 5 penguji langsung purwarupa selesai. Uji biner bersih siap dijalankan."
             if has_study
             else "Seluruh modul lolos uji otomatis, sedangkan pengumpulan data lapangan disiapkan tanpa angka buatan."
         ),
@@ -1072,7 +1072,7 @@ def build_deck() -> None:
     proto_cards = [
         ("Pemindaian PE lokal", "Unggah berkas .exe atau .dll untuk skor LightGBM sub-detik, TreeSHAP, dan ekspor HTML/PDF."),
         ("Safe Demo Mode", "Tiga vektor uji asli EMBER2024 (Rendah, Sedang, Tinggi) berjalan aman tanpa biner malware."),
-        ("18/18 uji otomatis", "Kontrol isolasi subprocess, validator MZ/PE, dan 48/48 tautan repositori terverifikasi."),
+        ("18/18 uji otomatis", "Kontrol isolasi subprocess, validator MZ/PE, dan 49/49 tautan repositori terverifikasi."),
     ]
     for i, (head, desc) in enumerate(proto_cards):
         px = 0.97 + i * 3.84
@@ -1285,12 +1285,13 @@ def build_deck() -> None:
         (
             s11,
             "Seluruh kontrol keamanan dan kode sudah lolos 18 dari 18 pengujian pytest serta 49 tautan repositori tanpa ada yang rusak. Menariknya, meski file yang dipindai adalah installer Windows PE, aplikasi AppSentry sendiri murni Python sehingga jalan lintas OS dan bisa langsung saya demo di laptop Arch Linux lewat perintah streamlit run app/streamlit_app.py. Saat demo 60 sampai 90 detik nanti, tunjukkan badge offline, jalankan Mode Demo Aman untuk sampel Risiko Tinggi lalu Risiko Rendah, buka grafik TreeSHAP, lalu tunjukkan ekspor HTML atau PDF serta riwayat SQLite opsional.\n\n"
-            "Untuk validasi manusia, studi pemahaman terhadap 18 responden dewasa lewat Google Forms dengan 100 persen persetujuan mencatat akurasi keputusan 88,9 persen, termasuk 100 persen tepat di Risiko Tinggi dan 94,4 persen di Risiko Sedang. Skor keterpahaman naik dari 2,33 ke 3,56 atau plus 1,22 poin, kejelasan langkah naik dari 2,67 ke 3,39, dan 72,2 persen memilih format AppSentry. Sementara 27,8 persen yang memilih format mentah sejalan dengan keberadaan 3 responden berlatar teknik yang memang terbiasa membaca angka probabilitas serta tampilan Google Forms yang masih berupa teks polos. Adapun uji lapangan 20 sampai 30 file Windows bersih masih berstatus belum ada data karena tidak ada angka yang kami rekayasa.",
+            "Untuk validasi manusia, studi pemahaman terhadap 18 responden dewasa lewat Google Forms dengan 100 persen persetujuan mencatat akurasi keputusan 88,9 persen, termasuk 100 persen tepat di Risiko Tinggi dan 94,4 persen di Risiko Sedang. Skor keterpahaman naik dari 2,33 ke 3,56 atau plus 1,22 poin, kejelasan langkah naik dari 2,67 ke 3,39, dan 72,2 persen memilih format AppSentry. Sementara 27,8 persen yang memilih format mentah sejalan dengan keberadaan 3 responden berlatar teknik yang memang terbiasa membaca angka probabilitas serta tampilan Google Forms yang masih berupa teks polos.\n\n"
+            "Secara terpisah dari kuesioner itu, Nathan juga mengumpulkan review pemakaian langsung dari 5 penguji yaitu Michael, Hugo, Devon, Joel, dan Anto. Kelimanya menilai purwarupa ini berguna dan Anto menyebut laporan pemindaiannya cukup jelas dibaca, tapi ada tiga masukan jujur yang bagus buat kita kembangkan. Ada 3 dari 5 penguji yang merasa batas unggah 50 MB kurang besar untuk installer gim atau aplikasi berat, 2 dari 5 penguji bilang setup Git dan Python agak susah untuk orang non-IT, dan 1 penguji merasa alur harian masih repot karena harus membuka aplikasi manual. Itu alasan di saran pengembangan kita memprioritaskan installer Windows satu klik, pemindaian path lokal langsung tanpa batas unggah browser, dan pintasan klik kanan. Adapun uji lapangan 20 sampai 30 file Windows bersih masih berstatus belum ada data karena tidak ada angka yang kami rekayasa.",
         ),
         (
             s12,
             "AppSentry membuktikan bahwa deteksi risiko malware statis berakurasi tinggi tetap bisa jalan 100 persen luring di laptop biasa tanpa mengorbankan privasi data UMKM. Model LightGBM 500K meraih akurasi 97,77 persen, ROC-AUC 0,9976, dan FPR 1,13 persen pada 150.000 sampel uji masa depan, sementara studi 18 responden membuktikan laporan Bahasa Indonesia meningkatkan keterpahaman secara nyata.\n\n"
-            "Pembagian kontribusi Kelompok 2 adalah 50 persen saya Timothy untuk arsitektur, pipeline ML Colab, isolasi PE, aplikasi Streamlit, laporan akhir, dan dek, 25 persen Nathan untuk perbaikan kompatibilitas Windows di PR nomor 1 pada .gitattributes serta extractor.py, perumusan SDG 9, tinjauan metrik, uji biner bersih, dan sesi tanya jawab, serta 25 persen Cornelius untuk tinjauan UX UMKM, fasilitasi studi 18 responden, video demo, dan penyampaian. Kalau nanti ada pertanyaan Q&A soal kenapa tidak pakai Deep Learning, ingatkan bahwa di data tabular jarang 2.568 fitur, LightGBM lebih akurat, cuma 12,07 MB, jalan 0,039 milidetik, dan punya TreeSHAP bawaan, seluruh model dilatih mandiri dari awal tanpa bobot unduhan, dan penggunaan Generative AI tetap dijaga di kategori Partial Use maksimal 50 persen sesuai log. Terima kasih, silakan jika ada pertanyaan.",
+            "Pembagian kontribusi Kelompok 2 adalah 50 persen saya Timothy untuk arsitektur, pipeline ML Colab, isolasi PE, aplikasi Streamlit, laporan akhir, dan dek, 25 persen Nathan untuk perbaikan kompatibilitas Windows di PR nomor 1 pada .gitattributes serta extractor.py, pengumpulan review langsung dari 5 penguji, perumusan SDG 9, tinjauan metrik, uji biner bersih, dan sesi tanya jawab, serta 25 persen Cornelius untuk tinjauan UX UMKM, fasilitasi studi 18 responden, video demo, dan penyampaian. Kalau nanti ada pertanyaan Q&A soal kenapa tidak pakai Deep Learning, ingatkan bahwa di data tabular jarang 2.568 fitur, LightGBM lebih akurat, cuma 12,07 MB, jalan 0,039 milidetik, dan punya TreeSHAP bawaan, seluruh model dilatih mandiri dari awal tanpa bobot unduhan, dan penggunaan Generative AI tetap dijaga di kategori Partial Use maksimal 50 persen sesuai log. Terima kasih, silakan jika ada pertanyaan.",
         ),
     ]
     for sl, note_txt in slide_notes:

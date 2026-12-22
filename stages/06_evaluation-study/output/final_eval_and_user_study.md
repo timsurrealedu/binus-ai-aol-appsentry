@@ -71,3 +71,17 @@ Kehati-hatian ekstra pada Sampel A (5 responden memilih menunda atau tidak memas
 4. *"jaga link agar tidak mudah terkontaminasi terpercaya"*
 
 *(1 isian opsional lainnya berupa tanda `"-"`.)*
+
+## 4. Umpan Balik Kualitatif Uji Coba Langsung Purwarupa (5 Penguji)
+
+Dicatat terpisah dari kuesioner Google Forms (`n = 18`) karena menilai pengalaman instalasi dan pemakaian aplikasi AppSentry secara langsung (difasilitasi Nathan, `2026-12-22`):
+
+| Penguji | Ringkasan Umpan Balik Asli | Tema Utama |
+| :--- | :--- | :--- |
+| **Michael** | Setup Git/Python agak susah bagi pengguna non-komputer, ukuran unggah kurang besar, selain itu bagus | Setup teknis, batas `50 MB` |
+| **Hugo** | Pemakaian harian agak repot karena harus membuka aplikasi manual, namun berpotensi berguna bagi developer | Alur harian manual |
+| **Devon** | Setup rumit bagi yang tidak paham komputer, berguna bagi pengguna yang sering mengunduh dari Google | Setup teknis, manfaat nyata |
+| **Joel** | Menarik untuk mengecek unduhan dari situs meragukan, namun batas ukuran file terlalu kecil untuk gim besar | Batas `50 MB`, manfaat nyata |
+| **Anto** | Laporan pemindaian cukup jelas dan mudah dibaca, batas unggah terasa kecil, berguna untuk keseharian | Keterbacaan laporan, batas `50 MB` |
+
+**Sintesis temuan (`n = 5`):** `3/5` penguji menyoroti batas unggah `50 MB` terasa sempit untuk *installer* gim atau aplikasi besar, `2/5` menilai setup Git dan Python menyulitkan pengguna awam, `1/5` mencatat pembukaan aplikasi manual menambah gesekan harian, sementara `5/5` menilai purwarupa berguna (Anto secara khusus menyebut laporan cukup jelas dibaca). Ketiga kendala ini masuk langsung ke rencana pengembangan (`BAB 5.2`).

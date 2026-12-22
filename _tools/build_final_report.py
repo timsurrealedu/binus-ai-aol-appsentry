@@ -85,7 +85,7 @@ TOC_PAGES: dict[str, str] = {
     "sec4_1": "8",
     "sec4_2": "9",
     "sec4_3": "11",
-    "sec4_4": "12",
+    "sec4_4": "13",
     "bab5": "14",
     "sec5_1": "14",
     "sec5_2": "14",
@@ -983,6 +983,10 @@ def build_report() -> None:
             doc,
             "Dari 5 isian saran opsional (4 komentar substantif dan 1 tanda strip), responden mencatat empat area perbaikan praktis. Pertama, perlunya bahasa sehari-hari dengan penjelasan lebih rinci agar pengguna awam makin mudah memahami indikator teknis. Kedua, penyederhanaan tata letak yang memprioritaskan risiko utama, riwayat pemeriksaan, dan pemantauan berkala. Ketiga, pengingat untuk menjaga tautan unduhan agar tetap tepercaya. Keempat, permintaan penambahan pembeda warna pada format laporan. Komentar keempat ini muncul karena kuesioner Google Form hanya menyajikan teks polos tanpa lencana warna visual seperti yang sudah tersedia pada antarmuka Streamlit dan laporan HTML AppSentry. Data agregat ini berasal dari ekstrak resmi halaman *viewanalytics* Google Forms (berkas user_study_viewanalytics_raw.json pada folder keluaran Tahap 06), sementara baris data individual tetap tersimpan pada Google Sheet privat tanpa direkayasa ke CSV lokal.",
         )
+        add_body(
+            doc,
+            "Secara terpisah dari kuesioner daring tersebut, pengujian pemakaian langsung purwarupa juga mengumpulkan umpan balik kualitatif dari 5 penguji (Michael, Hugo, Devon, Joel, dan Anto) yang difasilitasi Nathan pada 22 Desember 2026. Seluruh penguji menilai AppSentry berguna untuk memeriksa unduhan pihak ketiga dan salah satu penguji secara khusus menyebut laporan pemindaian cukup jelas dibaca. Meski demikian, muncul tiga catatan praktis untuk penyempurnaan produk, yaitu 3 dari 5 penguji menilai batas unggah 50 MB masih terlalu kecil untuk *installer* gim atau aplikasi berukuran besar, 2 dari 5 penguji merasa tahap instalasi lewat Git dan Python menyulitkan pengguna awam, serta 1 penguji mencatat alur harian terasa agak repot karena harus membuka aplikasi secara manual setiap kali ingin memindai berkas.",
+        )
     else:
         study_text = (
             "Studi pemahaman pengguna non-teknis pada 10 sampai 15 responden juga berstatus [MENUNGGU DATA NYATA]. "
@@ -1027,7 +1031,7 @@ def build_report() -> None:
     add_sub_heading(doc, "5.2 Saran Pengembangan", bm_id=20, bm_name="sec5_2")
     add_body(
         doc,
-        "Pengembangan berikutnya diarahkan pada empat langkah praktis. Pertama, penyelesaian pengujian biner bersih lintas 20 hingga 30 aplikasi kasir dan utilitas lokal Indonesia untuk kalibrasi daftar penerbit tepercaya (*allowlist*). Kedua, penyempurnaan redaksi bahasa sehari-hari untuk istilah teknis PE berdasarkan masukan kualitatif 18 responden studi pengguna, disertai penegasan urutan prioritas risiko dan tampilan warna pada ekspor PDF maupun laporan ringkas. Ketiga, integrasi pemeriksaan sertifikat lokal sistem Windows (*certutil*). Keempat, pemaketan eksekusi tunggal Windows (*installer*) agar pelaku UMKM dapat menjalankan AppSentry tanpa instalasi Python manual.",
+        "Pengembangan berikutnya diarahkan pada empat langkah praktis yang juga menjawab masukan 5 penguji langsung purwarupa. Pertama, penyelesaian pengujian biner bersih lintas 20 hingga 30 aplikasi kasir dan utilitas lokal Indonesia untuk kalibrasi daftar penerbit tepercaya (*allowlist*). Kedua, penyempurnaan redaksi bahasa sehari-hari untuk istilah teknis PE berdasarkan masukan kualitatif 18 responden studi pengguna, disertai penegasan urutan prioritas risiko dan tampilan warna pada ekspor PDF maupun laporan ringkas. Ketiga, pemaketan eksekusi tunggal Windows (*installer*) agar pelaku UMKM dapat menjalankan AppSentry tanpa instalasi Git atau Python manual, ditambah pemindaian berbasis *path* lokal untuk melewati batas unggah peramban 50 MB. Keempat, integrasi pemeriksaan sertifikat lokal sistem Windows (*certutil*) serta pintasan klik-kanan (*context menu*) agar pemindaian harian lebih cepat.",
     )
 
     # ---- DAFTAR PUSTAKA ----
