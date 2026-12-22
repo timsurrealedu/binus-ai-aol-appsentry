@@ -45,6 +45,9 @@ def extract_features_isolated(
         "PATH": os.environ.get("PATH", ""),
         "PYTHONNOUSERSITE": "1",
     }
+    for key in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP"):
+        if key in os.environ:
+            env[key] = os.environ[key]
     if "PYTHONPATH" in os.environ:
         env["PYTHONPATH"] = os.environ["PYTHONPATH"]
     else:
