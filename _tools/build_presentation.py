@@ -1,7 +1,7 @@
-"""Build 12-slide 16:9 Timmy's Touch v6.4.3 (Morning Fjord) deck for AppSentry.
+"""Build 13-slide 16:9 Timmy's Touch v6.4.3 (Morning Fjord) deck for AppSentry.
 
 Design Read:
-Reading this as: 12-slide 16:9 university PKM-KC technical presentation deck for
+Reading this as: 13-slide 16:9 university PKM-KC technical presentation deck for
 BINUS AI lecturers and peers in Deck mode, palette Morning Fjord, dials 6/1/4.
 
 Output: docs/Group2_AppSentry_Presentation.pptx
@@ -420,7 +420,7 @@ def build_deck() -> None:
     prs = Presentation()
     prs.slide_width = Inches(SLIDE_W)
     prs.slide_height = Inches(SLIDE_H)
-    total = 12
+    total = 13
 
     # ------------------------------------------------------------------
     # Slide 1: Blueprint 1 - Open Horizon Cover
@@ -475,7 +475,7 @@ def build_deck() -> None:
             4.35,
             4.8,
         ),
-        ("Mata Kuliah", "Artificial Intelligence (COMP6065001)\nUniversitas Bina Nusantara, Slide 1 dari 12", 9.45, 3.03),
+        ("Mata Kuliah", "Artificial Intelligence (COMP6065001)\nUniversitas Bina Nusantara, Slide 1 dari 13", 9.45, 3.03),
     ]
     for label, val, left, w in meta_cols:
         tf_m = add_textbox(s1, left, 5.65, w, 1.35)
@@ -1180,9 +1180,110 @@ def build_deck() -> None:
                 add_hairline(s11, fx + 0.30, ry + 0.56, 5.15, BORDER_DIVIDER, 0.5)
 
     # ------------------------------------------------------------------
-    # Slide 12: Kesimpulan dan Kontribusi Kelompok 2 (Blueprint 6)
+    # Slide 12: Testimoni Uji Coba Langsung Purwarupa (5 Penguji)
     # ------------------------------------------------------------------
     s12 = new_slide(
+        prs,
+        "Testimoni uji coba langsung purwarupa dari 5 penguji",
+        "Difasilitasi Nathan secara terpisah dari kuesioner daring untuk menilai instalasi dan pemakaian nyata.",
+        slide_num=12,
+        total_slides=total,
+    )
+    add_rounded_card(s12, 0.75, 1.72, 11.83, 3.08, fill=BG_1, border=BORDER_TRAY, radius_in=0.25, shadow=False)
+
+    testers_row1 = [
+        (
+            "Michael",
+            "Setup, batas 50 MB",
+            "\"Setup Git/Python agak susah bagi pengguna non-komputer, ukuran unggah kurang besar, selain itu bagus.\"",
+        ),
+        (
+            "Hugo",
+            "Alur harian manual",
+            "\"Pemakaian harian agak repot karena harus membuka aplikasi manual, namun berpotensi berguna bagi developer.\"",
+        ),
+        (
+            "Devon",
+            "Setup, manfaat nyata",
+            "\"Setup rumit bagi yang tidak paham komputer, berguna bagi pengguna yang sering mengunduh dari Google.\"",
+        ),
+    ]
+    for i, (t_name, t_tag, t_quote) in enumerate(testers_row1):
+        tx = 0.97 + i * 3.84
+        tw, th, ty = 3.68, 1.32, 1.89
+        add_rounded_card(s12, tx, ty, tw, th, fill=BG_ELEVATED, radius_in=0.17)
+        tf_tn = add_textbox(s12, tx + 0.22, ty + 0.14, 1.36, 0.30, anchor=MSO_ANCHOR.MIDDLE)
+        set_run(tf_tn.paragraphs[0].add_run(), t_name, font=FONT_DISPLAY, size=15.5, bold=True, color=FG_0)
+        pill_w = 1.88
+        tp = add_rounded_card(s12, tx + tw - pill_w - 0.20, ty + 0.14, pill_w, 0.28, fill=ACCENT_SOFT, border=None, radius_in=0.14, shadow=False)
+        tf_tp = tp.text_frame
+        tf_tp.vertical_anchor = MSO_ANCHOR.MIDDLE
+        ptp = tf_tp.paragraphs[0]
+        ptp.alignment = PP_ALIGN.CENTER
+        set_run(ptp.add_run(), t_tag, font=FONT_SANS, size=9.5, bold=True, color=ACCENT)
+        tf_tq = add_textbox(s12, tx + 0.22, ty + 0.48, tw - 0.44, 0.80)
+        ptq = tf_tq.paragraphs[0]
+        ptq.line_spacing = 1.18
+        set_run(ptq.add_run(), t_quote, font=FONT_SANS, size=11.8, color=FG_1)
+
+    testers_row2 = [
+        (
+            "Joel",
+            "Batas 50 MB, manfaat nyata",
+            "\"Menarik untuk mengecek unduhan dari situs meragukan, namun batas ukuran file terlalu kecil untuk gim besar.\"",
+        ),
+        (
+            "Anto",
+            "Laporan jelas, batas 50 MB",
+            "\"Laporan pemindaian cukup jelas dan mudah dibaca, batas unggah terasa kecil, berguna untuk keseharian.\"",
+        ),
+    ]
+    for i, (t_name, t_tag, t_quote) in enumerate(testers_row2):
+        tx = 0.97 + i * 5.76
+        tw, th, ty = 5.60, 1.24, 3.37
+        add_rounded_card(s12, tx, ty, tw, th, fill=BG_ELEVATED, radius_in=0.17)
+        tf_tn = add_textbox(s12, tx + 0.22, ty + 0.14, 2.50, 0.30, anchor=MSO_ANCHOR.MIDDLE)
+        set_run(tf_tn.paragraphs[0].add_run(), t_name, font=FONT_DISPLAY, size=15.5, bold=True, color=FG_0)
+        pill_w = 2.25
+        tp = add_rounded_card(s12, tx + tw - pill_w - 0.20, ty + 0.14, pill_w, 0.28, fill=ACCENT_SOFT, border=None, radius_in=0.14, shadow=False)
+        tf_tp = tp.text_frame
+        tf_tp.vertical_anchor = MSO_ANCHOR.MIDDLE
+        ptp = tf_tp.paragraphs[0]
+        ptp.alignment = PP_ALIGN.CENTER
+        set_run(ptp.add_run(), t_tag, font=FONT_SANS, size=9.5, bold=True, color=ACCENT)
+        tf_tq = add_textbox(s12, tx + 0.22, ty + 0.48, tw - 0.44, 0.80)
+        ptq = tf_tq.paragraphs[0]
+        ptq.line_spacing = 1.18
+        set_run(ptq.add_run(), t_quote, font=FONT_SANS, size=12.5, color=FG_1)
+
+    add_rounded_card(s12, 0.75, 4.98, 5.75, 1.66, fill=PLATE_SOLID, border=BORDER_TRAY, radius_in=0.17)
+    tf_syn_lbl = add_textbox(s12, 1.02, 5.14, 5.20, 0.28)
+    set_run(tf_syn_lbl.paragraphs[0].add_run(), "Sintesis temuan (n = 5 penguji langsung)", font=FONT_SANS, size=11.5, bold=True, color=ACCENT)
+    tf_syn_b = add_textbox(s12, 1.02, 5.44, 5.20, 1.02)
+    ps0 = tf_syn_b.paragraphs[0]
+    ps0.space_after = Pt(6)
+    ps0.line_spacing = 1.18
+    set_run(ps0.add_run(), "5/5 penguji menilai purwarupa berguna dan Anto menyebut laporan jelas dibaca.", font=FONT_SANS, size=12.2, bold=True, color=FG_0)
+    ps1 = tf_syn_b.add_paragraph()
+    ps1.line_spacing = 1.18
+    set_run(ps1.add_run(), "3/5 catat batas 50 MB, 2/5 catat setup Git/Python, dan 1/5 catat alur buka manual.", font=FONT_SANS, size=12.2, color=FG_1)
+
+    add_rounded_card(s12, 6.83, 4.98, 5.75, 1.66, fill=BG_ELEVATED, radius_in=0.17)
+    tf_rm_lbl = add_textbox(s12, 7.10, 5.14, 5.20, 0.28)
+    set_run(tf_rm_lbl.paragraphs[0].add_run(), "Tindak lanjut pengembangan (BAB 5.2)", font=FONT_SANS, size=11.5, bold=True, color=ACCENT)
+    tf_rm_b = add_textbox(s12, 7.10, 5.44, 5.20, 1.02)
+    pr0 = tf_rm_b.paragraphs[0]
+    pr0.space_after = Pt(6)
+    pr0.line_spacing = 1.18
+    set_run(pr0.add_run(), "1. Installer Windows satu klik tanpa instalasi Git atau Python manual.", font=FONT_SANS, size=12.2, color=FG_1)
+    pr1 = tf_rm_b.add_paragraph()
+    pr1.line_spacing = 1.18
+    set_run(pr1.add_run(), "2. Pemindaian path lokal melewati batas 50 MB dan pintasan klik kanan.", font=FONT_SANS, size=12.2, color=FG_1)
+
+    # ------------------------------------------------------------------
+    # Slide 13: Kesimpulan dan Kontribusi Kelompok 2 (Blueprint 6)
+    # ------------------------------------------------------------------
+    s13 = new_slide(
         prs,
         "Kesimpulan dan pembagian kontribusi Kelompok 2",
         (
@@ -1190,11 +1291,11 @@ def build_deck() -> None:
             if has_study
             else "Purwarupa PKM-KC luring selesai dibangun, teruji otomatis, dan siap untuk tahap validasi lapangan."
         ),
-        slide_num=12,
+        slide_num=13,
         total_slides=total,
     )
-    add_rounded_card(s12, 0.75, 1.72, 5.85, 4.92, fill=PLATE_SOLID, border=BORDER_TRAY, radius_in=0.17)
-    tf_c12 = add_textbox(s12, 1.12, 2.04, 5.10, 1.40)
+    add_rounded_card(s13, 0.75, 1.72, 5.85, 4.92, fill=PLATE_SOLID, border=BORDER_TRAY, radius_in=0.17)
+    tf_c12 = add_textbox(s13, 1.12, 2.04, 5.10, 1.40)
     p12_0 = tf_c12.paragraphs[0]
     p12_0.line_spacing = 1.18
     set_run(
@@ -1220,16 +1321,16 @@ def build_deck() -> None:
     ]
     for idx, line in enumerate(outcomes):
         oy = 3.74 + idx * 0.92
-        add_hairline(s12, 1.12, oy - 0.14, 5.10, PLATE_DIVIDER, 0.6)
-        tf_o = add_textbox(s12, 1.12, oy, 5.10, 0.72)
+        add_hairline(s13, 1.12, oy - 0.14, 5.10, PLATE_DIVIDER, 0.6)
+        tf_o = add_textbox(s13, 1.12, oy, 5.10, 0.72)
         po = tf_o.paragraphs[0]
         po.line_spacing = 1.22
         set_run(po.add_run(), line, font=FONT_SANS, size=14.0, color=PLATE_MUTED)
 
-    add_rounded_card(s12, 6.88, 1.72, 5.70, 4.92, fill=BG_ELEVATED, radius_in=0.17)
+    add_rounded_card(s13, 6.88, 1.72, 5.70, 4.92, fill=BG_ELEVATED, radius_in=0.17)
     team = [
         ("Timothy S. Darmawan (50%)", "Arsitektur sistem, notebook Colab LightGBM dan TreeSHAP, isolasi PE, MVP Streamlit, laporan akhir, dan dek"),
-        ("Nathan J. A. Kurniawan (25%)", "Perbaikan kompatibilitas Windows (PR #1), perumusan SDG 9, tinjauan metrik dan ablasi, uji biner bersih Stage 06, serta tanya jawab"),
+        ("Nathan J. A. Kurniawan (25%)", "Perbaikan Windows (PR #1), perumusan SDG 9, tinjauan metrik/ablasi, review 5 penguji & uji PE Stage 06, serta tanya jawab"),
         (
             "Cornelius N. Bedu (25%)",
             (
@@ -1239,7 +1340,7 @@ def build_deck() -> None:
             ),
         ),
     ]
-    add_numbered_rows(s12, 7.22, 2.04, 5.02, 1.50, team, head_size=15.5, body_size=13.5)
+    add_numbered_rows(s13, 7.22, 2.04, 5.02, 1.50, team, head_size=15.5, body_size=13.5)
 
     # ------------------------------------------------------------------
     # Speaker notes (Bahasa Indonesia, Timmy's spoken voice)
@@ -1299,16 +1400,20 @@ def build_deck() -> None:
         (
             s11,
             "Seluruh kontrol keamanan dan kode sudah lolos 18 dari 18 pengujian pytest serta 49 tautan repositori tanpa ada yang rusak. Menariknya, meski file yang dipindai adalah installer Windows PE, aplikasi AppSentry sendiri murni Python sehingga jalan lintas OS dan bisa langsung saya demo di laptop Arch Linux lewat perintah streamlit run app/streamlit_app.py. Saat demo 60 sampai 90 detik nanti, tunjukkan badge offline, jalankan Mode Demo Aman untuk sampel Risiko Tinggi lalu Risiko Rendah, buka grafik TreeSHAP, lalu tunjukkan ekspor HTML atau PDF serta riwayat SQLite opsional.\n\n"
-            "Untuk validasi manusia, studi pemahaman terhadap 18 responden dewasa lewat Google Forms dengan 100 persen persetujuan mencatat akurasi keputusan 88,9 persen, termasuk 100 persen tepat di Risiko Tinggi dan 94,4 persen di Risiko Sedang. Skor keterpahaman naik dari 2,33 ke 3,56 atau plus 1,22 poin, kejelasan langkah naik dari 2,67 ke 3,39, dan 72,2 persen memilih format AppSentry. Sementara 27,8 persen yang memilih format mentah sejalan dengan keberadaan 3 responden berlatar teknik yang memang terbiasa membaca angka probabilitas serta tampilan Google Forms yang masih berupa teks polos.\n\n"
-            "Secara terpisah dari kuesioner itu, Nathan juga mengumpulkan review pemakaian langsung dari 5 penguji yaitu Michael, Hugo, Devon, Joel, dan Anto. Kelimanya menilai purwarupa ini berguna dan Anto menyebut laporan pemindaiannya cukup jelas dibaca, tapi ada tiga masukan jujur yang bagus buat kita kembangkan. Ada 3 dari 5 penguji yang merasa batas unggah 50 MB kurang besar untuk installer gim atau aplikasi berat, 2 dari 5 penguji bilang setup Git dan Python agak susah untuk orang non-IT, dan 1 penguji merasa alur harian masih repot karena harus membuka aplikasi manual. Itu alasan di saran pengembangan kita memprioritaskan installer Windows satu klik, pemindaian path lokal langsung tanpa batas unggah browser, dan pintasan klik kanan. "
+            "Untuk validasi manusia, studi pemahaman terhadap 18 responden dewasa lewat Google Forms dengan 100 persen persetujuan mencatat akurasi keputusan 88,9 persen, termasuk 100 persen tepat di Risiko Tinggi dan 94,4 persen di Risiko Sedang. Skor keterpahaman naik dari 2,33 ke 3,56 atau plus 1,22 poin, kejelasan langkah naik dari 2,67 ke 3,39, dan 72,2 persen memilih format AppSentry. Sementara 27,8 persen yang memilih format mentah sejalan dengan keberadaan 3 responden berlatar teknik yang memang terbiasa membaca angka probabilitas serta tampilan Google Forms yang masih berupa teks polos. "
             + (
-                f"Selain itu, uji lapangan lokal pada {benign_data['valid_scanned']} utilitas Windows bersih resmi juga sudah selesai dengan FPR lokal {fmt_id_num((benign_data.get('false_positive_rate') or 0.0) * 100, 2)} persen ({benign_data.get('false_positives_high', 0)} positif palsu Risiko Tinggi) dan rata-rata waktu pemindaian {fmt_id_num(benign_data.get('avg_total_ms') or 0.0, 1)} milidetik per berkas."
+                f"Selain itu, uji lapangan lokal pada {benign_data['valid_scanned']} utilitas Windows bersih resmi juga sudah selesai dengan FPR lokal {fmt_id_num((benign_data.get('false_positive_rate') or 0.0) * 100, 2)} persen ({benign_data.get('false_positives_high', 0)} positif palsu Risiko Tinggi) dan rata-rata waktu pemindaian {fmt_id_num(benign_data.get('avg_total_ms') or 0.0, 1)} milidetik per berkas. Setelah ini saya tampilkan testimoni dari 5 penguji yang mencoba purwarupa secara langsung."
                 if benign_data and benign_data.get("valid_scanned", 0) > 0
-                else "Adapun uji lapangan 20 sampai 30 file Windows bersih masih berstatus belum ada data karena tidak ada angka yang kami rekayasa."
+                else "Adapun uji lapangan 20 sampai 30 file Windows bersih masih berstatus belum ada data karena tidak ada angka yang kami rekayasa. Setelah ini saya tampilkan testimoni dari 5 penguji yang mencoba purwarupa secara langsung."
             ),
         ),
         (
             s12,
+            "Secara terpisah dari kuesioner daring 18 responden, Nathan mengumpulkan testimoni pemakaian langsung dari 5 penguji yaitu Michael, Hugo, Devon, Joel, dan Anto. Michael dan Devon menilai aplikasi ini bagus untuk cek unduhan dari Google, tetapi mencatat setup Git dan Python masih rumit untuk pengguna non-komputer. Hugo mencatat pemakaian harian agak repot karena aplikasi harus dibuka manual, namun berpotensi berguna bagi developer. Joel menilai alat ini menarik untuk memeriksa unduhan dari situs meragukan, meski batas 50 MB terasa terlalu kecil untuk gim besar. Sementara Anto menyebut laporan pemindaian cukup jelas dan mudah dibaca untuk keseharian, dengan catatan batas unggah terasa kecil.\n\n"
+            "Kalau dirangkum, 5 dari 5 penguji menilai purwarupa ini berguna dan Anto secara khusus mengapresiasi keterbacaan laporannya. Masukan mereka terbagi menjadi 3 dari 5 mencatat batas unggah 50 MB, 2 dari 5 mencatat setup Git dan Python, serta 1 dari 5 mencatat alur buka manual harian. Ketiga temuan ini kami jawab langsung pada rencana pengembangan BAB 5.2, yaitu installer Windows satu klik tanpa Git atau Python manual, pemindaian path lokal untuk melewati batas unggah 50 MB, serta pintasan klik kanan.",
+        ),
+        (
+            s13,
             "AppSentry membuktikan bahwa deteksi risiko malware statis berakurasi tinggi tetap bisa jalan 100 persen luring di laptop biasa tanpa mengorbankan privasi data UMKM. Model LightGBM 500K meraih akurasi 97,77 persen, ROC-AUC 0,9976, dan FPR 1,13 persen pada 150.000 sampel uji masa depan, sementara studi 18 responden membuktikan laporan Bahasa Indonesia meningkatkan keterpahaman secara nyata.\n\n"
             "Pembagian kontribusi Kelompok 2 adalah 50 persen saya Timothy untuk arsitektur, pipeline ML Colab, isolasi PE, aplikasi Streamlit, laporan akhir, dan dek, 25 persen Nathan untuk perbaikan kompatibilitas Windows di PR nomor 1 pada .gitattributes serta extractor.py, pengumpulan review langsung dari 5 penguji, perumusan SDG 9, tinjauan metrik, uji biner bersih, dan sesi tanya jawab, serta 25 persen Cornelius untuk tinjauan UX UMKM, fasilitasi studi 18 responden, video demo, dan penyampaian. Kalau nanti ada pertanyaan Q&A soal kenapa tidak pakai Deep Learning, ingatkan bahwa di data tabular jarang 2.568 fitur, LightGBM lebih akurat, cuma 12,07 MB, jalan 0,039 milidetik, dan punya TreeSHAP bawaan, seluruh model dilatih mandiri dari awal tanpa bobot unduhan, dan penggunaan Generative AI tetap dijaga di kategori Partial Use maksimal 50 persen sesuai log. Terima kasih, silakan jika ada pertanyaan.",
         ),
@@ -1340,7 +1445,7 @@ def build_deck() -> None:
                                     used_fonts.add(r.font.name)
 
     joined = "\n".join(all_txt)
-    assert len(prs.slides) == 12, f"Expected 12 slides, got {len(prs.slides)}"
+    assert len(prs.slides) == 13, f"Expected 13 slides, got {len(prs.slides)}"
     assert "\u2014" not in joined and "\u2013" not in joined, "Banned dash found in pptx"
     assert ";" not in joined, "Banned semicolon found in pptx"
     assert "> " not in joined, "Banned chevron bullet found in pptx"

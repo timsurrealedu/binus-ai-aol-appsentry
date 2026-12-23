@@ -192,7 +192,7 @@ Difasilitasi Nathan (`2026-12-22`), menguji instalasi dan pemakaian langsung:
 
 ---
 
-## 11. Peta Slide 1–12 & Demo Langsung di Arch Linux (60–90 Detik)
+## 11. Peta Slide 1–13 & Demo Langsung di Arch Linux (60–90 Detik)
 
 - **Slide 1:** Cover, pitch 1 kalimat, SDG 9 poin v, Kelompok 2 LA07.
 - **Slide 2:** Latar belakang UMKM (OECD 2021, BSSN 2025 `330,5 juta` anomali).
@@ -204,8 +204,9 @@ Difasilitasi Nathan (`2026-12-22`), menguji instalasi dan pemakaian langsung:
 - **Slide 8:** Kurva ROC (`0,9976`) & Confusion Matrix (`968` FP, `2.372` FN).
 - **Slide 9:** Uji ablasi (`section -2,05%`, `imports -1,53%`) & TreeSHAP.
 - **Slide 10:** Challenge Set (`44,21%`) & batas analisis statis.
-- **Slide 11:** Purwarupa (`18/18` pytest, `49/49` tautan), `n = 18` survei, `n = 5` penguji, uji `28/28` PE bersih (`FPR 14,29%`, `4.403,0 ms`).
-- **Slide 12:** Kesimpulan, kontribusi `50% / 25% / 25%` (PR #1 Nathan + 5 penguji), Q&A.
+- **Slide 11:** Purwarupa (`18/18` pytest, `49/49` tautan), `n = 18` survei, uji `28/28` PE bersih (`FPR 14,29%`, `4.403,0 ms`).
+- **Slide 12:** Testimoni 5 penguji langsung (`Michael, Hugo, Devon, Joel, Anto`: `3/5` batas `50 MB`, `2/5` setup, `1/5` buka manual) + rencana `BAB 5.2`.
+- **Slide 13:** Kesimpulan, kontribusi `50% / 25% / 25%` (PR #1 Nathan + 5 penguji), Q&A.
 
 **→ Cara demo di laptop Arch Linux:**
 AppSentry memindai file **Windows PE** (`.exe`/`.dll`), tapi **aplikasinya sendiri murni Python sehingga jalan lintas OS (Linux, macOS, Windows)**.
