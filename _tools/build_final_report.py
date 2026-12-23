@@ -230,7 +230,7 @@ def configure_a4_section(section: Any) -> None:
     section.different_first_page_header_footer = False
 
 
-def set_section_page_number(section: Any, num_fmt: str, start: int = 1, position: str = "footer") -> None:
+def set_section_page_number(section: Any, num_fmt: str, start: int = 1) -> None:
     section.header.is_linked_to_previous = False
     section.footer.is_linked_to_previous = False
     for container in (section.header, section.footer):
@@ -242,12 +242,27 @@ def set_section_page_number(section: Any, num_fmt: str, start: int = 1, position
     for old_pg in sectPr.xpath("./w:pgNumType"):
         sectPr.remove(old_pg)
     sectPr.append(parse_xml(f'<w:pgNumType {nsdecls("w")} w:fmt="{num_fmt}" w:start="{start}"/>'))
-    target_p = section.header.paragraphs[0] if position == "header" else section.footer.paragraphs[0]
-    target_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    target_p = section.footer.paragraphs[0]
+    pPr = target_p._p.get_or_add_pPr()
+    for old_bdr in pPr.xpath("./w:pBdr"):
+        pPr.remove(old_bdr)
+    pPr.append(
+        parse_xml(
+            f'<w:pBdr {nsdecls("w")}>'
+            '<w:top w:val="single" w:sz="4" w:space="4" w:color="000000"/>'
+            "</w:pBdr>"
+        )
+    )
+    target_p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     target_p.paragraph_format.space_before = Pt(0)
     target_p.paragraph_format.space_after = Pt(0)
+    target_p.paragraph_format.tab_stops.add_tab_stop(Cm(14.0), WD_TAB_ALIGNMENT.RIGHT)
+    r_left = target_p.add_run("AppSentry | Laporan Akhir Proyek AoL Artificial Intelligence (PKM-KC)")
+    set_run_font(r_left, size=10.0, color=BLACK)
+    r_lbl = target_p.add_run("\tHalaman ")
+    set_run_font(r_lbl, size=10.0, color=BLACK)
     r_pg = target_p.add_run()
-    set_run_font(r_pg, size=12.0, color=BLACK)
+    set_run_font(r_pg, size=10.0, color=BLACK)
     add_page_number_field(r_pg)
 
 
@@ -650,10 +665,10 @@ def build_report() -> None:
     add_cover_line(doc, "Universitas Bina Nusantara", size=12.0, bold=False, color=BLACK, ls=1.15, sb=0.0, sa=3.0)
     add_cover_line(doc, "Semester Ganjil 2026/2027", size=12.0, bold=False, color=BLACK, ls=1.15, sb=0.0, sa=0.0)
 
-    # ---- SECTION 1: DAFTAR ISI, DAFTAR TABEL, DAFTAR GAMBAR (Roman i-iii, bottom-right) ----
+    # ---- SECTION 1: DAFTAR ISI, DAFTAR TABEL, DAFTAR GAMBAR (Roman i-iii, footer) ----
     sec_toc = doc.add_section(WD_SECTION.NEW_PAGE)
     configure_a4_section(sec_toc)
-    set_section_page_number(sec_toc, num_fmt="lowerRoman", start=1, position="footer")
+    set_section_page_number(sec_toc, num_fmt="lowerRoman", start=1)
     add_chapter_heading(doc, "DAFTAR ISI", page_break_before=False, center=True)
     for bm_name, label, level in TOC_ENTRIES:
         add_toc_entry(
@@ -673,10 +688,10 @@ def build_report() -> None:
     for bm_name, label in FIG_TOC_ENTRIES:
         add_toc_entry(doc, label, bm_name, FIG_TOC_PAGES[bm_name], level=1, bold=False)
 
-    # ---- SECTION 2: MAIN BODY (Arabic 1, 2, ..., top-right header per PKM-KC 2026) ----
+    # ---- SECTION 2: MAIN BODY (Arabic 1, 2, ..., footer with project title) ----
     sec_body = doc.add_section(WD_SECTION.NEW_PAGE)
     configure_a4_section(sec_body)
-    set_section_page_number(sec_body, num_fmt="decimal", start=1, position="header")
+    set_section_page_number(sec_body, num_fmt="decimal", start=1)
 
     # ---- BAB 1 ----
     add_chapter_heading(doc, "BAB 1. PENDAHULUAN", page_break_before=False, bm_id=1, bm_name="bab1")
@@ -1174,23 +1189,23 @@ def build_report() -> None:
         assert round(sec_v.top_margin.cm, 2) == 3.00, f"Sec {idx} top margin: {sec_v.top_margin.cm}"
         assert round(sec_v.bottom_margin.cm, 2) == 3.00, f"Sec {idx} bottom margin: {sec_v.bottom_margin.cm}"
 
-    # Verify cover is unnumbered, front-matter is lowerRoman bottom-right, body is decimal top-right header
+    # Verify cover is unnumbered, front-matter and body both use running project footer + PAGE field
     assert not verify_doc.sections[0].header.paragraphs[0]._p.xpath(".//w:instrText")
     assert not verify_doc.sections[0].footer.paragraphs[0]._p.xpath(".//w:instrText")
-    for sec_idx, expected_fmt, expected_pos in ((1, "lowerRoman", "footer"), (2, "decimal", "header")):
+    expected_ftr_txt = "AppSentry | Laporan Akhir Proyek AoL Artificial Intelligence (PKM-KC)"
+    for sec_idx, expected_fmt in ((1, "lowerRoman"), (2, "decimal")):
         sec_chk = verify_doc.sections[sec_idx]
         pg_nodes = sec_chk._sectPr.xpath("./w:pgNumType")
         assert len(pg_nodes) == 1, f"Sec {sec_idx}: expected 1 w:pgNumType"
         assert pg_nodes[0].get(qn("w:fmt")) == expected_fmt
         assert pg_nodes[0].get(qn("w:start")) == "1"
-        active_p = sec_chk.header.paragraphs[0] if expected_pos == "header" else sec_chk.footer.paragraphs[0]
-        empty_p = sec_chk.footer.paragraphs[0] if expected_pos == "header" else sec_chk.header.paragraphs[0]
-        assert active_p.alignment == WD_ALIGN_PARAGRAPH.RIGHT
-        assert active_p._p.xpath(".//w:instrText"), f"Sec {sec_idx}: missing PAGE field in {expected_pos}"
-        assert not empty_p._p.xpath(".//w:instrText"), f"Sec {sec_idx}: unexpected PAGE field in opposite slot"
+        assert not sec_chk.header.paragraphs[0]._p.xpath(".//w:instrText"), f"Sec {sec_idx}: unexpected PAGE in header"
+        active_p = sec_chk.footer.paragraphs[0]
+        assert active_p._p.xpath(".//w:instrText"), f"Sec {sec_idx}: missing PAGE field in footer"
+        assert expected_ftr_txt in active_p.text, f"Sec {sec_idx}: missing project title in footer"
         for r in active_p.runs:
             assert r.font.name == "Times New Roman"
-            assert r.font.size == Pt(12.0)
+            assert r.font.size == Pt(10.0)
 
     full_text = "\n".join(p.text for p in verify_doc.paragraphs)
     for p in verify_doc.paragraphs:
