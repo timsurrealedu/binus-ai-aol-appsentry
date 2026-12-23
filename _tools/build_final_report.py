@@ -38,6 +38,8 @@ SPLIT_PATH = ROOT / "stages" / "01_data-audit" / "output" / "split_manifest.json
 BENIGN_PATH = ROOT / "stages" / "06_evaluation-study" / "output" / "benign_pe_results.json"
 STUDY_PATH = ROOT / "stages" / "06_evaluation-study" / "output" / "user_study_summary.json"
 PLOTS_DIR = ROOT / "stages" / "06_evaluation-study" / "output" / "plots"
+UI_HOME_IMG = ROOT / "_assets" / "ui_appsentry_home.png"
+UI_RESULT_IMG = ROOT / "_assets" / "ui_appsentry_result.png"
 
 # PKM-KC 2026 pure black monochrome palette
 BLACK = RGBColor(0x00, 0x00, 0x00)
@@ -59,11 +61,12 @@ TOC_ENTRIES: list[tuple[str, str, int]] = [
     ("sec3_1", "3.1 Alur Kerja 7 Tahap dan Audit Pembagian Temporal", 2),
     ("sec3_2", "3.2 Pelatihan Bertahap di Google Colab dan Kalibrasi Ambang Tiga Tingkat", 2),
     ("sec3_3", "3.3 Implementasi Antarmuka Streamlit dan Verifikasi Keamanan Otomatis", 2),
-    ("bab4", "BAB 4. HASIL EKSPERIMEN, EVALUASI, ETIKA AI, DAN KETERBATASAN", 1),
+    ("bab4", "BAB 4. HASIL YANG DICAPAI DAN POTENSI KHUSUS", 1),
     ("sec4_1", "4.1 Perbandingan Kinerja Model pada 150.000 Sampel Uji Temporal", 2),
     ("sec4_2", "4.2 Uji Ablasi Fitur, Interpretabilitas TreeSHAP, dan Challenge Set", 2),
     ("sec4_3", "4.3 Validasi Lapangan: Biner Windows Bersih dan Studi Pemahaman Pengguna", 2),
     ("sec4_4", "4.4 Analisis Etika AI, Privasi, dan Keterbatasan Teknis", 2),
+    ("sec4_5", "4.5 Potensi Khusus, Manfaat bagi UMKM, dan Tampilan Purwarupa", 2),
     ("bab5", "BAB 5. PENUTUP", 1),
     ("sec5_1", "5.1 Kesimpulan", 2),
     ("sec5_2", "5.2 Saran Pengembangan", 2),
@@ -90,10 +93,11 @@ TOC_PAGES: dict[str, str] = {
     "sec4_2": "9",
     "sec4_3": "11",
     "sec4_4": "13",
-    "bab5": "14",
-    "sec5_1": "14",
-    "sec5_2": "14",
-    "daftar_pustaka": "15",
+    "sec4_5": "13",
+    "bab5": "15",
+    "sec5_1": "15",
+    "sec5_2": "15",
+    "daftar_pustaka": "16",
 }
 
 TABLE_TOC_ENTRIES: list[tuple[str, str]] = [
@@ -120,12 +124,16 @@ FIG_TOC_ENTRIES: list[tuple[str, str]] = [
     ("fig1", "Gambar 1. Perbandingan kurva ROC seluruh model pada 150.000 sampel uji temporal EMBER2024"),
     ("fig2", "Gambar 2. Confusion Matrix LightGBM AppSentry (500K) pada set uji temporal 150.000 sampel"),
     ("fig3", "Gambar 3. Rata-rata magnitudo nilai TreeSHAP per kelompok fitur EMBER2024 pada sampel uji"),
+    ("fig4", "Gambar 4. Tampilan beranda luring AppSentry dengan unggah berkas PE, Safe Demo Mode, dan panduan tiga tingkatan risiko"),
+    ("fig5", "Gambar 5. Tampilan hasil pemindaian Risiko Tinggi lengkap dengan bukti indikator teknis, penjelasan Bahasa Indonesia, dan tombol ekspor PDF"),
 ]
 
 FIG_TOC_PAGES: dict[str, str] = {
     "fig1": "9",
     "fig2": "9",
     "fig3": "10",
+    "fig4": "14",
+    "fig5": "14",
 }
 
 BANNED_CHARS = ["\u2014", "\u2013", ";", "\u201c", "\u201d", "\u2018", "\u2019"]
@@ -665,6 +673,23 @@ def build_report() -> None:
     add_cover_line(doc, "Universitas Bina Nusantara", size=12.0, bold=False, color=BLACK, ls=1.15, sb=0.0, sa=3.0)
     add_cover_line(doc, "Semester Ganjil 2026/2027", size=12.0, bold=False, color=BLACK, ls=1.15, sb=0.0, sa=0.0)
 
+    # ---- RINGKASAN (Section 0: unnumbered per PKM-KC 2026) ----
+    add_chapter_heading(doc, "RINGKASAN", page_break_before=True, center=True)
+    add_body(
+        doc,
+        "Usaha Mikro, Kecil, dan Menengah (UMKM) di Indonesia makin bergantung pada aplikasi desktop Windows untuk kasir, akuntansi, dan administrasi tanpa dukungan tim keamanan IT khusus. Di sisi lain, BSSN (2025) mencatat 330.527.636 anomali trafik siber sepanjang 2024 termasuk 514.508 aktivitas *ransomware* dan 26.771.610 *phishing*. Pemindai daring publik seperti VirusTotal berisiko membocorkan data usaha akibat unggahan *cloud*, sedangkan peringatan antivirus konvensional dipenuhi istilah teknis berbahasa Inggris. AppSentry dirancang sebagai purwarupa pemindai risiko *malware* statis luring (*offline*) untuk berkas Windows PE (.exe dan .dll) dengan penjelasan Bahasa Indonesia sederhana. Ekstraksi 2.568 fitur statis standar EMBER2024 berjalan di dalam *worker subprocess* terisolasi berbatas 50 MB dan 25 detik tanpa menjalankan berkas, tanpa akses internet, dan tanpa API LLM eksternal.",
+    )
+    add_body(
+        doc,
+        "Model *LightGBM* dilatih mandiri dari awal di Google Colab pada 500.000 sampel (Minggu 1 sampai 44) dengan audit 0% duplikasi SHA-256 lintas partisi. Pada 150.000 sampel uji masa depan (Minggu 53 sampai 64), AppSentry meraih akurasi 97,77%, ROC-AUC 0,9976, PR-AUC 0,9971, dan FPR 1,13% dengan ukuran model 12,07 MB, jauh melampaui target minimal 85%. Keterbatasan analisis statis dilaporkan jujur melalui *recall* 44,21% pada 6.315 sampel *Challenge Set* evasif dan FPR lokal 14,29% pada audit 28 utilitas Windows bersih resmi (0% pada 18 berkas Microsoft Sysinternals, Notepad++, 7-Zip, dan SumatraPDF). Studi pemahaman terhadap 18 responden dewasa mencatat akurasi keputusan 88,9%, kenaikan keterpahaman dari 2,33 ke 3,56 (+1,22 poin), dan preferensi 72,2% terhadap format AppSentry, dilengkapi evaluasi pemakaian langsung 5 penguji sebagai dasar rencana pengembangan.",
+    )
+    p_kw = doc.add_paragraph()
+    p_kw.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p_kw.paragraph_format.space_before = Pt(8.0)
+    p_kw.paragraph_format.space_after = Pt(0.0)
+    p_kw.paragraph_format.line_spacing = 1.15
+    add_rich_runs(p_kw, "**Kata kunci:** analisis statis PE, AppSentry, *Explainable AI*, *LightGBM*, *TreeSHAP*, UMKM", size=12.0, color=BLACK)
+
     # ---- SECTION 1: DAFTAR ISI, DAFTAR TABEL, DAFTAR GAMBAR (Roman i-iii, footer) ----
     sec_toc = doc.add_section(WD_SECTION.NEW_PAGE)
     configure_a4_section(sec_toc)
@@ -702,7 +727,7 @@ def build_report() -> None:
     )
     add_body(
         doc,
-        "Dalam kerangka *Assurance of Learning* (AoL), proyek ini dipetakan pada topik SDG 9 (*Industry, Innovation and Infrastructure*), khususnya permasalahan kelima (poin v) mengenai hambatan adopsi teknologi pada UMKM. Sebelum memasang berkas .exe atau .dll dari pihak ketiga, pengguna nonteknis umumnya kesulitan menilai ciri berkas yang mencurigakan karena keluaran antivirus konvensional dipenuhi istilah teknis berbahasa Inggris. Di sisi lain, mengunggah berkas ke pemindai daring publik seperti VirusTotal menimbulkan risiko privasi. Kekhawatiran ini masuk akal karena *installer* internal atau berkas usaha terkadang memuat konfigurasi, kredensial, dan aset operasional yang sensitif.",
+        "Dalam kerangka *Assurance of Learning* (AoL), proyek ini dipetakan pada topik Agenda 2030 SDG 9 (*Industry, Innovation and Infrastructure*) dari Perserikatan Bangsa-Bangsa (United Nations, 2015), khususnya permasalahan kelima (poin v) mengenai hambatan adopsi teknologi pada UMKM. Sebelum memasang berkas .exe atau .dll dari pihak ketiga, pengguna nonteknis umumnya kesulitan menilai ciri berkas yang mencurigakan karena keluaran antivirus konvensional dipenuhi istilah teknis berbahasa Inggris. Di sisi lain, mengunggah berkas ke pemindai daring publik seperti VirusTotal menimbulkan risiko privasi. Kekhawatiran ini masuk akal karena *installer* internal atau berkas usaha terkadang memuat konfigurasi, kredensial, dan aset operasional yang sensitif.",
     )
     add_body(
         doc,
@@ -753,7 +778,7 @@ def build_report() -> None:
     add_sub_heading(doc, "2.1 Analisis Statis Portable Executable, EMBER2024, dan Pemodelan LightGBM", bm_id=6, bm_name="sec2_1")
     add_body(
         doc,
-        "Analisis statis memeriksa struktur internal berkas Windows PE tanpa mengeksekusinya di sistem operasi, sehingga aman dijalankan pada tahap pra-instalasi (Anderson & Roth, 2018, serta Raff et al., 2018). Korpus EMBER2024 (Joyce et al., 2025) memperluas tolok ukur EMBER sebelumnya ke lebih dari 3,2 juta berkas dengan pembagian waktu yang ketat, ekstraktor resmi *thrember* Feature Version 3 berbasis pustaka *pefile* dan *signify*, serta *Challenge Set* berisi sampel *evasive*. Setiap berkas PE direpresentasikan sebagai vektor numerik berdimensi 2.568 yang terbagi atas 12 kelompok fitur semantik sebagaimana dirinci pada Tabel 1.",
+        "Analisis statis memeriksa struktur internal berkas Windows PE tanpa mengeksekusinya di sistem operasi, sehingga aman dijalankan pada tahap pra-instalasi (Anderson & Roth, 2018, serta Raff et al., 2018). Korpus riset terdahulu seperti EMBER dan SOREL-20M (Harang & Rudd, 2020) mendorong standardisasi ekstraksi fitur PE statis terbuka, yang kemudian diperluas oleh EMBER2024 (Joyce et al., 2025) ke lebih dari 3,2 juta berkas dengan pembagian waktu yang ketat, ekstraktor resmi *thrember* Feature Version 3 berbasis pustaka *pefile* dan *signify*, serta *Challenge Set* berisi sampel *evasive*. Setiap berkas PE direpresentasikan sebagai vektor numerik berdimensi 2.568 yang terbagi atas 12 kelompok fitur semantik sebagaimana dirinci pada Tabel 1.",
     )
 
     add_table_title(doc, "Tabel 1. Rincian 12 Kelompok Fitur Statis EMBER2024 (2.568 Dimensi)", bm_id=31, bm_name="tbl1")
@@ -846,7 +871,7 @@ def build_report() -> None:
     add_sub_heading(doc, "3.2 Pelatihan Bertahap di Google Colab dan Kalibrasi Ambang Tiga Tingkat", bm_id=11, bm_name="sec3_2")
     add_body(
         doc,
-        "Sesuai persetujuan dosen pengampu dan aturan integritas AoL, 100% model dilatih mandiri dari awal tanpa mengunduh bobot siap pakai (thrember.download_models()). Model *baseline* (*Rule Heuristic* dan *Logistic Regression* dengan *StandardScaler*) dievaluasi pada notebooks/02_baselines_rule_logreg.ipynb, sedangkan seleksi antara *Random Forest* 50K dan *LightGBM Stage A* 50K dilakukan pada notebooks/03_main_models_tuning_calibration.ipynb. Model final *LightGBM* AppSentry (*Stage B*) dilatih pada seluruh 500.000 sampel latih dan berhenti otomatis melalui *early stopping* pada iterasi ke-"
+        "Sesuai persetujuan dosen pengampu dan aturan integritas AoL, 100% model dilatih mandiri dari awal tanpa mengunduh bobot siap pakai (thrember.download_models()). Model *baseline* (*Rule Heuristic* dan *Logistic Regression* dengan *StandardScaler*) dievaluasi memakai pustaka *scikit-learn* (Pedregosa et al., 2011) pada notebooks/02_baselines_rule_logreg.ipynb, sedangkan seleksi antara *Random Forest* 50K dan *LightGBM Stage A* 50K dilakukan pada notebooks/03_main_models_tuning_calibration.ipynb. Model final *LightGBM* AppSentry (*Stage B*) dilatih pada seluruh 500.000 sampel latih dan berhenti otomatis melalui *early stopping* pada iterasi ke-"
         + str(meta_data["best_iteration"])
         + ", menghasilkan akurasi validasi "
         + fmt_id_num(meta_data["val_accuracy_at_0_5"] * 100, 2)
@@ -884,7 +909,7 @@ def build_report() -> None:
     )
 
     # ---- BAB 4 ----
-    add_chapter_heading(doc, "BAB 4. HASIL EKSPERIMEN, EVALUASI, ETIKA AI, DAN KETERBATASAN", page_break_before=True, bm_id=13, bm_name="bab4")
+    add_chapter_heading(doc, "BAB 4. HASIL YANG DICAPAI DAN POTENSI KHUSUS", page_break_before=True, bm_id=13, bm_name="bab4")
     add_sub_heading(doc, "4.1 Perbandingan Kinerja Model pada 150.000 Sampel Uji Temporal", bm_id=14, bm_name="sec4_1")
     add_body(
         doc,
@@ -1004,7 +1029,7 @@ def build_report() -> None:
     chal = eval_data["challenge_set"]
     add_body(
         doc,
-        f"Pada pengujian EMBER2024 *Challenge Set* ({fmt_id_int(chal['samples'])} sampel biner yang dikemas atau disamarkan secara agresif), model mencatat akurasi dan *recall* {fmt_id_num(chal['accuracy'] * 100, 2)}%. Penurunan performa ini dicatat secara transparan sebagai batas bawaan deteksi statis tanpa eksekusi dinamis (*sandbox*), karena *payload* berbahaya tersembunyi di balik *packer* atau enkripsi hingga program dijalankan.",
+        f"Pada pengujian EMBER2024 *Challenge Set* ({fmt_id_int(chal['samples'])} sampel biner yang dikemas atau disamarkan secara agresif), model mencatat akurasi dan *recall* {fmt_id_num(chal['accuracy'] * 100, 2)}%. Penurunan performa ini dicatat secara transparan sebagai batas bawaan deteksi statis tanpa eksekusi dinamis (*sandbox*), karena *payload* berbahaya tersembunyi di balik *packer*, enkripsi, maupun teknik penghindaran statis (Anderson et al., 2018) hingga program dijalankan.",
     )
 
     add_sub_heading(doc, "4.3 Validasi Lapangan: Biner Windows Bersih dan Studi Pemahaman Pengguna", bm_id=16, bm_name="sec4_3")
@@ -1109,6 +1134,28 @@ def build_report() -> None:
         "Dalam tata kelola *Generative AI* (*AI Use Type: Partial*), pemakaian asisten AI generatif dibatasi maksimal 50% hanya untuk penulisan skrip, pembenahan kode, dan perapian tata letak dokumen. Perancangan arsitektur, pelatihan model di Google Colab, evaluasi metrik, serta verifikasi seluruh angka eksperimen dilakukan langsung oleh anggota kelompok dan dicatat pada docs/AI_USAGE_LOG.md.",
     )
 
+    add_sub_heading(doc, "4.5 Potensi Khusus, Manfaat bagi UMKM, dan Tampilan Purwarupa", bm_id=22, bm_name="sec4_5")
+    add_body(
+        doc,
+        "AppSentry memiliki tiga potensi khusus bagi ekosistem UMKM Indonesia dan pengembangan luaran PKM-KC. Pertama, dampak ekonomi dan privasi: usaha kecil memperoleh penyaring keamanan pra-instalasi gratis yang berjalan 100% luring tanpa biaya langganan EDR korporasi serta tanpa risiko kebocoran data kasir, faktur pajak, atau konfigurasi internal ke layanan *cloud*. Kedua, peningkatan literasi keamanan digital: narasi Bahasa Indonesia berbasis *TreeSHAP* terbukti meningkatkan pemahaman pengguna nonteknis dari 2,33 ke 3,56 (+52,4%) sehingga mendorong adopsi perangkat lunak yang lebih aman sesuai SDG 9 poin v. Ketiga, potensi komersialisasi sosial dan HKI: kode sumber, model *LightGBM* ringan (12,07 MB), dan templat laporan HTML/PDF siap didaftarkan sebagai Hak Cipta perangkat lunak maupun didistribusikan melalui komunitas UMKM setelah pemaketan *installer* Windows satu klik selesai.",
+    )
+    add_figure(
+        doc,
+        UI_HOME_IMG,
+        "Gambar 4. Tampilan beranda luring AppSentry dengan unggah berkas PE, Safe Demo Mode, dan panduan tiga tingkatan risiko.",
+        width_cm=12.5,
+        bm_id=44,
+        bm_name="fig4",
+    )
+    add_figure(
+        doc,
+        UI_RESULT_IMG,
+        "Gambar 5. Tampilan hasil pemindaian Risiko Tinggi lengkap dengan bukti indikator teknis, penjelasan Bahasa Indonesia, dan tombol ekspor PDF.",
+        width_cm=12.5,
+        bm_id=45,
+        bm_name="fig5",
+    )
+
     # ---- BAB 5 ----
     add_chapter_heading(doc, "BAB 5. PENUTUP", page_break_before=True, bm_id=18, bm_name="bab5")
     add_sub_heading(doc, "5.1 Kesimpulan", bm_id=19, bm_name="sec5_1")
@@ -1145,25 +1192,25 @@ def build_report() -> None:
         "Pengembangan berikutnya diarahkan pada empat langkah praktis yang juga menjawab masukan 5 penguji langsung purwarupa. Pertama, perluasan uji biner bersih pada aplikasi kasir dan utilitas spesifik UMKM lokal Indonesia untuk kalibrasi daftar penerbit tepercaya (*allowlist*). Kedua, penyempurnaan redaksi bahasa sehari-hari untuk istilah teknis PE berdasarkan masukan kualitatif 18 responden studi pengguna, disertai penegasan urutan prioritas risiko dan tampilan warna pada ekspor PDF maupun laporan ringkas. Ketiga, pemaketan eksekusi tunggal Windows (*installer*) agar pelaku UMKM dapat menjalankan AppSentry tanpa instalasi Git atau Python manual, ditambah pemindaian berbasis *path* lokal untuk melewati batas unggah peramban 50 MB. Keempat, integrasi pemeriksaan sertifikat lokal sistem Windows (*certutil*) serta pintasan klik-kanan (*context menu*) agar pemindaian harian lebih cepat.",
     )
 
-    # ---- DAFTAR PUSTAKA ----
+    # ---- DAFTAR PUSTAKA (Harvard Style, alphabetical) ----
     add_chapter_heading(doc, "DAFTAR PUSTAKA", page_break_before=True, bm_id=21, bm_name="daftar_pustaka")
     refs = [
-        "Anderson, H. S., Kharkar, A., Filar, B., Evans, D., & Roth, P. (2018). Learning to evade static PE machine learning malware models via reinforcement learning. *arXiv*. https://arxiv.org/abs/1801.08917",
-        "Anderson, H. S., & Roth, P. (2018). EMBER: An open dataset for training static PE malware machine learning models. *arXiv*. https://arxiv.org/abs/1804.04637",
-        "Badan Siber dan Sandi Negara. (2025). *Lanskap Keamanan Siber Indonesia 2024*. Badan Siber dan Sandi Negara (BSSN). https://www.bssn.go.id",
-        "Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, 785-794. https://doi.org/10.1145/2939672.2939785",
-        "Harang, R., & Rudd, E. M. (2020). SOREL-20M: A large scale benchmark dataset for malicious PE detection. *arXiv*. https://arxiv.org/abs/2012.07634",
-        "Joyce, R. J., Miller, G., Roth, P., Zak, R., Zaresky-Williams, E., Anderson, H., Raff, E., & Holt, J. (2025). EMBER2024: A benchmark dataset for holistic evaluation of malware classifiers. *Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD '25)*. https://doi.org/10.1145/3711896.3737431",
-        "Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., & Liu, T.-Y. (2017). LightGBM: A highly efficient gradient boosting decision tree. *Advances in Neural Information Processing Systems*, 30, 3146-3154.",
-        "Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions. *Advances in Neural Information Processing Systems*, 30. https://arxiv.org/abs/1705.07874",
-        "Lundberg, S. M., Erion, G., Chen, H., DeGrave, A., Prutkin, J. M., Nair, B., Katz, R., Himmelfarb, J., Bansal, N., & Lee, S.-I. (2020). From local explanations to global understanding with explainable AI for trees. *Nature Machine Intelligence*, 2(1), 56-67.",
-        "OECD. (2021). *The Digital Transformation of SMEs*. OECD Studies on SMEs and Entrepreneurship, OECD Publishing. https://doi.org/10.1787/bdb9256a-en",
-        "OWASP Foundation. (n.d.). *Mobile Security Framework (MobSF)* [Software]. GitHub. https://github.com/MobSF/Mobile-Security-Framework-MobSF",
-        "Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, E. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825-2830.",
-        "Raff, E., Barker, J., Sylvester, J., Brandon, R., Catanzaro, B., & Nicholas, C. (2018). Malware detection by eating a whole EXE. *arXiv*. https://arxiv.org/abs/1710.09435",
-        "Saxe, J., & Berlin, K. (2015). Deep neural network based malware detection using two dimensional binary program features. *10th International Conference on Malicious and Unwanted Software (MALWARE)*, 11-20.",
-        "United Nations. (2015). *Transforming our world: The 2030 Agenda for Sustainable Development (Goal 9: Industry, Innovation and Infrastructure)*. United Nations General Assembly.",
-        "VirusTotal. (n.d.). *VirusTotal documentation*. https://docs.virustotal.com/",
+        "Anderson, H. S., Kharkar, A., Filar, B., Evans, D. dan Roth, P. 2018. Learning to evade static PE machine learning malware models via reinforcement learning. *arXiv preprint* arXiv:1801.08917. Tersedia pada: https://arxiv.org/abs/1801.08917.",
+        "Anderson, H. S. dan Roth, P. 2018. EMBER: An open dataset for training static PE malware machine learning models. *arXiv preprint* arXiv:1804.04637. Tersedia pada: https://arxiv.org/abs/1804.04637.",
+        "Badan Siber dan Sandi Negara. 2025. *Lanskap Keamanan Siber Indonesia 2024*. Jakarta: Badan Siber dan Sandi Negara (BSSN). Tersedia pada: https://www.bssn.go.id.",
+        "Chen, T. dan Guestrin, C. 2016. XGBoost: A scalable tree boosting system. *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining*, hlm. 785-794. DOI: 10.1145/2939672.2939785.",
+        "Harang, R. dan Rudd, E. M. 2020. SOREL-20M: A large scale benchmark dataset for malicious PE detection. *arXiv preprint* arXiv:2012.07634. Tersedia pada: https://arxiv.org/abs/2012.07634.",
+        "Joyce, R. J., Miller, G., Roth, P., Zak, R., Zaresky-Williams, E., Anderson, H., Raff, E. dan Holt, J. 2025. EMBER2024: A benchmark dataset for holistic evaluation of malware classifiers. *Proceedings of the 31st ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD '25)*. DOI: 10.1145/3711896.3737431.",
+        "Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q. dan Liu, T.-Y. 2017. LightGBM: A highly efficient gradient boosting decision tree. *Advances in Neural Information Processing Systems*, 30, hlm. 3146-3154.",
+        "Lundberg, S. M. dan Lee, S.-I. 2017. A unified approach to interpreting model predictions. *Advances in Neural Information Processing Systems*, 30. Tersedia pada: https://arxiv.org/abs/1705.07874.",
+        "Lundberg, S. M., Erion, G., Chen, H., DeGrave, A., Prutkin, J. M., Nair, B., Katz, R., Himmelfarb, J., Bansal, N. dan Lee, S.-I. 2020. From local explanations to global understanding with explainable AI for trees. *Nature Machine Intelligence*, 2(1), hlm. 56-67.",
+        "OECD. 2021. *The Digital Transformation of SMEs*. OECD Studies on SMEs and Entrepreneurship. Paris: OECD Publishing. DOI: 10.1787/bdb9256a-en.",
+        "OWASP Foundation. t.t. *Mobile Security Framework (MobSF)*. GitHub. Tersedia pada: https://github.com/MobSF/Mobile-Security-Framework-MobSF.",
+        "Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M. dan Duchesnay, E. 2011. Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, hlm. 2825-2830.",
+        "Raff, E., Barker, J., Sylvester, J., Brandon, R., Catanzaro, B. dan Nicholas, C. 2018. Malware detection by eating a whole EXE. *arXiv preprint* arXiv:1710.09435. Tersedia pada: https://arxiv.org/abs/1710.09435.",
+        "Saxe, J. dan Berlin, K. 2015. Deep neural network based malware detection using two dimensional binary program features. *10th International Conference on Malicious and Unwanted Software (MALWARE)*, hlm. 11-20.",
+        "United Nations. 2015. *Transforming our world: The 2030 Agenda for Sustainable Development (Goal 9: Industry, Innovation and Infrastructure)*. New York: United Nations General Assembly.",
+        "VirusTotal. t.t. *VirusTotal documentation*. Tersedia pada: https://docs.virustotal.com/.",
     ]
     for ref in refs:
         p = doc.add_paragraph()
@@ -1240,6 +1287,29 @@ def build_report() -> None:
     assert "*" not in full_text, "Literal asterisk found in rendered docx text"
     assert "9.v" not in full_text, "Misleading '9.v' found in rendered docx text"
     assert "17 kasus uji" not in full_text and "17 Kasus Uji" not in full_text, "Stale '17 kasus uji' found"
+    table_text = "\n".join(c.text for t in verify_doc.tables for r in t.rows for c in r.cells)
+    para_body_only = "\n".join(p.text for p in verify_doc.paragraphs).split("\nDAFTAR PUSTAKA\n", 1)[0]
+    body_only = para_body_only + "\n" + table_text
+    required_citations = (
+        "Anderson et al., 2018",
+        "Anderson & Roth",
+        "BSSN",
+        "Chen & Guestrin",
+        "Harang & Rudd",
+        "Joyce et al.",
+        "Ke et al.",
+        "Lundberg & Lee",
+        "Lundberg et al.",
+        "OECD",
+        "MobSF",
+        "Pedregosa et al.",
+        "Raff et al.",
+        "Saxe & Berlin",
+        "United Nations",
+        "VirusTotal",
+    )
+    for cite_key in required_citations:
+        assert cite_key in body_only, f"Uncited bibliography entry in body: {cite_key}"
     low = full_text.lower()
     for word in AI_CLICHES:
         assert word not in low, f"AI cliche found: {word}"
