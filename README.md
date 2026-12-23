@@ -17,10 +17,11 @@ uv pip install -e ".[dev]"
 uv pip install "git+https://github.com/FutureComputing4AI/EMBER2024.git"
 ```
 
-Run the offline Streamlit dashboard:
+Run the offline Streamlit dashboard (Linux/macOS or Windows):
 
 ```bash
-.venv/bin/streamlit run app/streamlit_app.py
+.venv/bin/streamlit run app/streamlit_app.py       # Linux / macOS
+.venv\Scripts\streamlit run app/streamlit_app.py   # Windows
 ```
 
 Run tests and workspace link checks:
@@ -33,7 +34,7 @@ python3 -I _tools/links.py
 ## Stage 06 & 07 Deliverables
 
 - **PKM-KC Final Report:** [docs/Group2_AppSentry_Final_Report_PKMKC.docx](docs/Group2_AppSentry_Final_Report_PKMKC.docx)
-- **Presentation (12 Slides):** [docs/Group2_AppSentry_Presentation.pptx](docs/Group2_AppSentry_Presentation.pptx)
+- **Presentation (13 Slides):** [docs/Group2_AppSentry_Presentation.pptx](docs/Group2_AppSentry_Presentation.pptx)
 - **Live Demo Script:** [docs/DEMO_SCRIPT_60_90S.md](docs/DEMO_SCRIPT_60_90S.md)
 - **AI Declaration & Contributorship:** [docs/Group2_Generative_AI_Declaration.docx](docs/Group2_Generative_AI_Declaration.docx) | [docs/Group2_Form_of_Contributorship.docx](docs/Group2_Form_of_Contributorship.docx)
 - **Stage 06 Field Toolkits:** `_tools/run_benign_pe_test.py`, `_tools/export_study_samples.py`, `_tools/analyze_user_study.py`

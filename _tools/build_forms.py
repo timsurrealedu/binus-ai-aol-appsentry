@@ -273,33 +273,40 @@ def build_ai_declaration() -> None:
     p = doc.add_paragraph()
     p.paragraph_format.space_before = Pt(1)
     p.paragraph_format.space_after = Pt(3)
-    add_rich(p, "**Log Penggunaan Generative AI (Diaudit dengan Verifikasi Manusia & Uji Lokal)**", size=9.8, color=BLACK)
+    add_rich(p, "**Ringkasan Penggunaan Generative AI per Kategori Resmi BINUS (Total 40%, di bawah batas 50%)**", size=9.8, color=BLACK)
 
     add_table(
         doc,
-        ["Date", "Member", "Category", "AI Tool", "Purpose & Human Verification", "Est. AI %"],
+        ["Assignment Part (BINUS Category)", "Used AI?", "Tool(s) Used", "Key Purpose & Human Verification", "AI Share"],
         [
-            ["2026-12-09", "Timothy S. D.", "Idea & Writing", "Gemini (Antigravity)", "Synthesized AoL rubric into PROJECT_PLAN.md, rebuilt Proposal with OECD 2021 & BSSN 2025 citations, verified manually", "35% - 40%"],
-            ["2026-12-10", "Timothy S. D.", "Code & Pipeline", "Gemini (Antigravity)", "Scaffolded ICM stages, 4 Colab notebooks, isolated PE pipeline, Streamlit MVP, and 18 pytest cases (fixed signify & slices manually)", "40%"],
-            ["2026-12-10", "Timothy S. D.", "Colab & Evaluation", "Gemini (Antigravity)", "Executed notebooks 01-04 on Colab (500K/100K/150K), verified 97,77% accuracy & 0,9976 AUC, built Stage 06/07 scripts", "35%"],
-            ["2026-12-17", "Timothy S. D.", "Graphics & Docs", "Gemini (Antigravity)", "Rebuilt PKM-KC Final Report (PKM-KC 2026 layout, 7 sections) and 12-slide Morning Fjord PPTX, visually audited all renders", "35%"],
-            ["2026-12-22", "Timothy S. D.", "User Study & Docs", "Gemini (Antigravity)", "Archived 18-respondent Google Forms data, synced PR #1 into contributorship, formatted PKM-KC report (1.15 spacing, centered BAB, indents), audited PPTX, rebuilt forms, and uploaded to Drive (18/18 pytest)", "35%"],
-            ["2026-12-23", "Timothy S. D.", "Field Scan & Forms", "Gemini (Antigravity)", "Ran 28 clean official Windows PE utility scans locally, embedded verified team signatures into both BINUS forms, rebuilt report and deck, verified pytest and links", "35%"],
+            ["Idea and content discussion", "Yes", "Gemini (Antigravity)", "Synthesized AoL rubric into PROJECT_PLAN.md and scoped SDG 9 Problem v (OECD 2021, BSSN 2025), verified manually", "5%"],
+            ["Text/Script generation", "Yes", "Gemini (Antigravity)", "Scaffolded src/appsentry/, Colab notebooks 01-04, Streamlit MVP, PKM-KC report, 13-slide deck and script (verified via 18/18 pytest and manual audit)", "15%"],
+            ["Image/Video/Graphics generation", "Yes", "Gemini (Antigravity)", "Styled 13-slide Morning Fjord deck, HTML/PDF report layout, and 24.5s demo clip edit, all visually inspected via renders", "8%"],
+            ["Translation, grammar, and spelling check", "Yes", "Gemini (Antigravity)", "Refined formal Bahasa Indonesia academic prose, Indonesian UX copy lint, and report/form proofreading", "5%"],
+            ["Others (Execution, Eval & Sync)", "Yes", "Gemini (Antigravity)", "Colab run scripts, 18-respondent study and 28 clean Windows PE scan scripts, signed forms, and repo/Drive sync (all metrics verified by humans)", "7%"],
+            ["**Approximate contribution of AI in final submission**", "**Partial**", "**Gemini (Antigravity)**", "**Weighted total across all project work (strictly within BINUS <= 50% cap)**", "**40%**"],
         ],
-        [0.82, 0.90, 0.98, 1.00, 2.52, 0.68],
-        font_size=7.9,
-        pad_v_dxa=34,
-        space_after_pt=3.0,
+        [1.45, 0.62, 0.96, 3.25, 0.62],
+        [
+            WD_ALIGN_PARAGRAPH.LEFT,
+            WD_ALIGN_PARAGRAPH.CENTER,
+            WD_ALIGN_PARAGRAPH.LEFT,
+            WD_ALIGN_PARAGRAPH.LEFT,
+            WD_ALIGN_PARAGRAPH.CENTER,
+        ],
+        font_size=8.1,
+        pad_v_dxa=38,
+        space_after_pt=4.0,
     )
 
     p_decl = doc.add_paragraph()
     p_decl.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     p_decl.paragraph_format.space_before = Pt(0)
     p_decl.paragraph_format.space_after = Pt(4)
-    p_decl.paragraph_format.line_spacing = 1.10
+    p_decl.paragraph_format.line_spacing = 1.12
     add_rich(
         p_decl,
-        "Kami menyatakan bahwa penggunaan Generative AI berada di bawah batas maksimal 50% (*Partial Use*), sementara perumusan masalah, pelatihan model dari awal di Google Colab, evaluasi metrik nyata (97,77% akurasi temporal pada 150.000 sampel, 44,21% pada *Challenge Set*, dan 18 responden studi pengguna dengan akurasi keputusan 88,9% serta preferensi 72,2%), serta verifikasi kode diverifikasi langsung oleh manusia. Tidak ada baris responden ataupun hasil pemindaian aplikasi bersih yang direkayasa.",
+        "Kami menyatakan bahwa total kontribusi Generative AI pada proyek ini adalah sekitar **40%** (di bawah batas maksimal **50%**, *Partial Use*). Perumusan masalah, pelatihan model dari awal di Google Colab, evaluasi metrik nyata (97,77% akurasi temporal pada 150.000 sampel, 44,21% pada *Challenge Set*, 28 utilitas Windows bersih dengan FPR lokal 14,29%, 18 responden studi pengguna dengan akurasi keputusan 88,9% serta preferensi 72,2%, dan 5 penguji langsung), serta verifikasi kode dilakukan langsung oleh manusia tanpa data rekayasa.",
         size=8.8,
     )
 
@@ -353,7 +360,7 @@ def build_contributorship() -> None:
             [
                 "Nathan Jeremy Alexander Kurniawan",
                 "2902558021",
-                "Windows compatibility fix via GitHub PR #1 (fix/windows-support, commit 9dacfec: .gitattributes LF line endings for LightGBM model .txt files and forwarding SYSTEMROOT, WINDIR, TEMP, TMP in src/appsentry/extractor.py), hands-on prototype usability feedback collection (5 testers), problem scoping and SDG 9 alignment, EMBER2024 metric/ablation review, Stage 06 benign Windows PE field testing (_tools/run_benign_pe_test.py, 20 to 30 clean SME utilities), technical report review, and live presentation Q&A.",
+                "Windows compatibility fix via GitHub PR #1 (fix/windows-support, commit 9dacfec: .gitattributes LF line endings for LightGBM model .txt files and forwarding SYSTEMROOT, WINDIR, TEMP, TMP in src/appsentry/extractor.py), hands-on prototype usability feedback collection (5 testers), problem scoping and SDG 9 alignment, EMBER2024 metric/ablation review, Stage 06 benign Windows PE field testing (_tools/run_benign_pe_test.py, 28 clean official Windows utilities, FPR 14,29%), technical report review, and live presentation Q&A.",
                 "**25%**",
                 {"img": SIG_NATHAN, "width": 0.86},
             ],

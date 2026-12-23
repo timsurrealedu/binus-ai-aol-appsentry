@@ -12,18 +12,23 @@ uv pip install -e ".[dev]"
 uv pip install "git+https://github.com/FutureComputing4AI/EMBER2024.git"
 ```
 
-## 2. Memasang Artefak Model dari Google Colab
+## 2. Artefak Model (Sudah Disertakan)
 
-1. Jalankan `notebooks/01_data_audit_temporal_split.ipynb` sampai `notebooks/04_final_eval_ablation_error_analysis.ipynb` di Google Colab.
-2. Salin berkas berikut dari Google Drive (`AppSentry_AoL/`) ke folder `models/` di repositori lokal:
-   - `models/lightgbm_appsentry.txt`
-   - `models/model_metadata.json`
-   - `models/eval_summary.json` (opsional, untuk tab **Evaluasi Model**)
+Berkas model produksi berikut sudah tersedia langsung di folder `models/` sehingga aplikasi bisa langsung dijalankan tanpa melatih ulang:
+- `models/lightgbm_appsentry.txt` (model utama LightGBM 500K, `12,07 MB`)
+- `models/model_metadata.json`
+- `models/eval_summary.json` (untuk tab **Evaluasi Model**)
+
+*(Opsional untuk pelatihan ulang mandiri dari awal: jalankan `notebooks/01_data_audit_temporal_split.ipynb` sampai `notebooks/04_final_eval_ablation_error_analysis.ipynb` di Google Colab lalu salin artefak hasilnya ke `models/`.)*
 
 ## 3. Menjalankan Aplikasi
 
 ```bash
+# Linux / macOS
 .venv/bin/streamlit run app/streamlit_app.py
+
+# Windows (PowerShell / CMD)
+.venv\Scripts\streamlit run app/streamlit_app.py
 ```
 
 ## 4. Cara Menggunakan
