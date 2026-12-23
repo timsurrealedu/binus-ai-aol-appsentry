@@ -45,6 +45,8 @@ INK = BLACK
 MUTED = BLACK
 
 TOC_ENTRIES: list[tuple[str, str, int]] = [
+    ("daftar_tabel", "DAFTAR TABEL", 1),
+    ("daftar_gambar", "DAFTAR GAMBAR", 1),
     ("bab1", "BAB 1. PENDAHULUAN", 1),
     ("sec1_1", "1.1 Latar Belakang dan Keterkaitan dengan SDG 9", 2),
     ("sec1_2", "1.2 Rumusan Masalah", 2),
@@ -69,6 +71,8 @@ TOC_ENTRIES: list[tuple[str, str, int]] = [
 ]
 
 TOC_PAGES: dict[str, str] = {
+    "daftar_tabel": "ii",
+    "daftar_gambar": "iii",
     "bab1": "1",
     "sec1_1": "1",
     "sec1_2": "1",
@@ -90,6 +94,38 @@ TOC_PAGES: dict[str, str] = {
     "sec5_1": "14",
     "sec5_2": "14",
     "daftar_pustaka": "15",
+}
+
+TABLE_TOC_ENTRIES: list[tuple[str, str]] = [
+    ("tbl1", "Tabel 1. Rincian 12 Kelompok Fitur Statis EMBER2024 (2.568 Dimensi)"),
+    ("tbl2", "Tabel 2. Perbandingan AppSentry dengan Solusi Pemindaian Keamanan yang Ada"),
+    ("tbl3", "Tabel 3. Ringkasan Partisi Temporal Dataset EMBER2024"),
+    ("tbl4", "Tabel 4. Ringkasan Verifikasi Otomatis Kontrol Keamanan dan Fungsionalitas (18 Kasus Uji)"),
+    ("tbl5", "Tabel 5. Perbandingan Kinerja Model pada 150.000 Sampel Uji Temporal"),
+    ("tbl6", "Tabel 6. Hasil Uji Ablasi Kelompok Fitur Statis (Zero-Masking pada 150.000 Sampel Uji)"),
+    ("tbl7", "Tabel 7. Ringkasan Hasil Studi Pemahaman Pengguna Non-Teknis (n = 18)"),
+]
+
+TABLE_TOC_PAGES: dict[str, str] = {
+    "tbl1": "3",
+    "tbl2": "5",
+    "tbl3": "6",
+    "tbl4": "7",
+    "tbl5": "8",
+    "tbl6": "10",
+    "tbl7": "11",
+}
+
+FIG_TOC_ENTRIES: list[tuple[str, str]] = [
+    ("fig1", "Gambar 1. Perbandingan kurva ROC seluruh model pada 150.000 sampel uji temporal EMBER2024"),
+    ("fig2", "Gambar 2. Confusion Matrix LightGBM AppSentry (500K) pada set uji temporal 150.000 sampel"),
+    ("fig3", "Gambar 3. Rata-rata magnitudo nilai TreeSHAP per kelompok fitur EMBER2024 pada sampel uji"),
+]
+
+FIG_TOC_PAGES: dict[str, str] = {
+    "fig1": "9",
+    "fig2": "9",
+    "fig3": "10",
 }
 
 BANNED_CHARS = ["\u2014", "\u2013", ";", "\u201c", "\u201d", "\u2018", "\u2019"]
@@ -194,21 +230,23 @@ def configure_a4_section(section: Any) -> None:
     section.different_first_page_header_footer = False
 
 
-def set_section_page_footer(section: Any, num_fmt: str, start: int = 1) -> None:
+def set_section_page_number(section: Any, num_fmt: str, start: int = 1, position: str = "footer") -> None:
     section.header.is_linked_to_previous = False
     section.footer.is_linked_to_previous = False
+    for container in (section.header, section.footer):
+        par = container.paragraphs[0]
+        for child in list(par._p):
+            if child.tag != qn("w:pPr"):
+                par._p.remove(child)
     sectPr = section._sectPr
     for old_pg in sectPr.xpath("./w:pgNumType"):
         sectPr.remove(old_pg)
     sectPr.append(parse_xml(f'<w:pgNumType {nsdecls("w")} w:fmt="{num_fmt}" w:start="{start}"/>'))
-    fp = section.footer.paragraphs[0]
-    for child in list(fp._p):
-        if child.tag != qn("w:pPr"):
-            fp._p.remove(child)
-    fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    fp.paragraph_format.space_before = Pt(0)
-    fp.paragraph_format.space_after = Pt(0)
-    r_pg = fp.add_run()
+    target_p = section.header.paragraphs[0] if position == "header" else section.footer.paragraphs[0]
+    target_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    target_p.paragraph_format.space_before = Pt(0)
+    target_p.paragraph_format.space_after = Pt(0)
+    r_pg = target_p.add_run()
     set_run_font(r_pg, size=12.0, color=BLACK)
     add_page_number_field(r_pg)
 
@@ -257,7 +295,10 @@ def add_toc_entry(
     bm_name: str,
     cached_page: str,
     level: int = 1,
+    bold: bool | None = None,
+    use_field: bool = True,
 ) -> Any:
+    is_bold = (level == 1) if bold is None else bold
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.line_spacing = 1.15
@@ -267,10 +308,14 @@ def add_toc_entry(
     p.paragraph_format.tab_stops.add_tab_stop(Cm(14.0), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS)
 
     r_lbl = p.add_run(label)
-    set_run_font(r_lbl, size=12.0, bold=(level == 1), color=BLACK)
+    set_run_font(r_lbl, size=12.0, bold=is_bold, color=BLACK)
     r_tab = p.add_run("\t")
-    set_run_font(r_tab, size=12.0, bold=(level == 1), color=BLACK)
-    add_pageref_field(p, bm_name, cached_page, bold=(level == 1))
+    set_run_font(r_tab, size=12.0, bold=is_bold, color=BLACK)
+    if use_field:
+        add_pageref_field(p, bm_name, cached_page, bold=is_bold)
+    else:
+        r_pg = p.add_run(cached_page)
+        set_run_font(r_pg, size=12.0, bold=is_bold, color=BLACK)
     return p
 
 
@@ -371,7 +416,13 @@ def add_sub_heading(
     return p
 
 
-def add_table_title(doc: Document, title: str, space_before: float = 10.0) -> Any:
+def add_table_title(
+    doc: Document,
+    title: str,
+    space_before: float = 10.0,
+    bm_id: int | None = None,
+    bm_name: str | None = None,
+) -> Any:
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     p.paragraph_format.space_before = Pt(space_before)
@@ -380,10 +431,19 @@ def add_table_title(doc: Document, title: str, space_before: float = 10.0) -> An
     p.paragraph_format.keep_with_next = True
     r = p.add_run(title)
     set_run_font(r, size=12.0, bold=True, color=BLACK)
+    if bm_id is not None and bm_name is not None:
+        add_bookmark(p, bm_id, bm_name)
     return p
 
 
-def add_figure(doc: Document, img_path: Path, caption: str, width_cm: float = 12.5) -> None:
+def add_figure(
+    doc: Document,
+    img_path: Path,
+    caption: str,
+    width_cm: float = 12.5,
+    bm_id: int | None = None,
+    bm_name: str | None = None,
+) -> None:
     if not img_path.exists():
         add_body(doc, f"[Gambar belum ditemukan: {img_path.name}]")
         return
@@ -400,6 +460,8 @@ def add_figure(doc: Document, img_path: Path, caption: str, width_cm: float = 12
     p_cap.paragraph_format.space_after = Pt(10.0)
     p_cap.paragraph_format.line_spacing = 1.15
     add_rich_runs(p_cap, caption, size=11.0, base_italic=True, color=BLACK)
+    if bm_id is not None and bm_name is not None:
+        add_bookmark(p_cap, bm_id, bm_name)
 
 
 def style_table(
@@ -588,18 +650,33 @@ def build_report() -> None:
     add_cover_line(doc, "Universitas Bina Nusantara", size=12.0, bold=False, color=BLACK, ls=1.15, sb=0.0, sa=3.0)
     add_cover_line(doc, "Semester Ganjil 2026/2027", size=12.0, bold=False, color=BLACK, ls=1.15, sb=0.0, sa=0.0)
 
-    # ---- SECTION 1: DAFTAR ISI (Roman i, bottom-right) ----
+    # ---- SECTION 1: DAFTAR ISI, DAFTAR TABEL, DAFTAR GAMBAR (Roman i-iii, bottom-right) ----
     sec_toc = doc.add_section(WD_SECTION.NEW_PAGE)
     configure_a4_section(sec_toc)
-    set_section_page_footer(sec_toc, num_fmt="lowerRoman", start=1)
+    set_section_page_number(sec_toc, num_fmt="lowerRoman", start=1, position="footer")
     add_chapter_heading(doc, "DAFTAR ISI", page_break_before=False, center=True)
     for bm_name, label, level in TOC_ENTRIES:
-        add_toc_entry(doc, label, bm_name, TOC_PAGES[bm_name], level=level)
+        add_toc_entry(
+            doc,
+            label,
+            bm_name,
+            TOC_PAGES[bm_name],
+            level=level,
+            use_field=(bm_name not in ("daftar_tabel", "daftar_gambar")),
+        )
 
-    # ---- SECTION 2: MAIN BODY (Arabic 1, 2, ..., bottom-right) ----
+    add_chapter_heading(doc, "DAFTAR TABEL", page_break_before=True, center=True, bm_id=29, bm_name="daftar_tabel")
+    for bm_name, label in TABLE_TOC_ENTRIES:
+        add_toc_entry(doc, label, bm_name, TABLE_TOC_PAGES[bm_name], level=1, bold=False)
+
+    add_chapter_heading(doc, "DAFTAR GAMBAR", page_break_before=True, center=True, bm_id=30, bm_name="daftar_gambar")
+    for bm_name, label in FIG_TOC_ENTRIES:
+        add_toc_entry(doc, label, bm_name, FIG_TOC_PAGES[bm_name], level=1, bold=False)
+
+    # ---- SECTION 2: MAIN BODY (Arabic 1, 2, ..., top-right header per PKM-KC 2026) ----
     sec_body = doc.add_section(WD_SECTION.NEW_PAGE)
     configure_a4_section(sec_body)
-    set_section_page_footer(sec_body, num_fmt="decimal", start=1)
+    set_section_page_number(sec_body, num_fmt="decimal", start=1, position="header")
 
     # ---- BAB 1 ----
     add_chapter_heading(doc, "BAB 1. PENDAHULUAN", page_break_before=False, bm_id=1, bm_name="bab1")
@@ -664,7 +741,7 @@ def build_report() -> None:
         "Analisis statis memeriksa struktur internal berkas Windows PE tanpa mengeksekusinya di sistem operasi, sehingga aman dijalankan pada tahap pra-instalasi (Anderson & Roth, 2018, serta Raff et al., 2018). Korpus EMBER2024 (Joyce et al., 2025) memperluas tolok ukur EMBER sebelumnya ke lebih dari 3,2 juta berkas dengan pembagian waktu yang ketat, ekstraktor resmi *thrember* Feature Version 3 berbasis pustaka *pefile* dan *signify*, serta *Challenge Set* berisi sampel *evasive*. Setiap berkas PE direpresentasikan sebagai vektor numerik berdimensi 2.568 yang terbagi atas 12 kelompok fitur semantik sebagaimana dirinci pada Tabel 1.",
     )
 
-    add_table_title(doc, "Tabel 1. Rincian 12 Kelompok Fitur Statis EMBER2024 (2.568 Dimensi)")
+    add_table_title(doc, "Tabel 1. Rincian 12 Kelompok Fitur Statis EMBER2024 (2.568 Dimensi)", bm_id=31, bm_name="tbl1")
     fg_rows = [
         [g.key, g.label_id, str(g.default_dim), g.description_id]
         for g in FEATURE_GROUPS
@@ -708,7 +785,7 @@ def build_report() -> None:
         "Ketiga, alih-alih bergantung pada API LLM eksternal yang membutuhkan internet dan rawan berhalusinasi, AppSentry memetakan kontribusi *TreeSHAP* 12 kelompok fitur bersama fakta parser PE secara deterministik ke dalam Bahasa Indonesia yang mudah dipahami pengguna nonteknis. Keempat, sistem menyediakan *Safe Demo Mode* berisi 3 vektor uji asli EMBER2024 tanpa menyimpan atau menjalankan biner *malware* hidup di repositori, serta melaporkan batas kemampuan statis secara jujur pada *Challenge Set*. Posisi keterbaruan AppSentry dibanding pendekatan yang sudah ada dirangkum pada Tabel 2.",
     )
 
-    add_table_title(doc, "Tabel 2. Perbandingan AppSentry dengan Solusi Pemindaian Keamanan yang Ada")
+    add_table_title(doc, "Tabel 2. Perbandingan AppSentry dengan Solusi Pemindaian Keamanan yang Ada", bm_id=32, bm_name="tbl2")
     style_table(
         doc,
         ["Solusi Pembanding", "Privasi Luring", "Fokus Windows PE", "Penjelasan Bahasa Indonesia", "Tanpa API LLM Eksternal"],
@@ -736,7 +813,7 @@ def build_report() -> None:
         "Untuk mencegah kebocoran informasi (*data leakage*) akibat kesamaan keluarga *malware* dalam minggu kemunculan yang sama, dataset EMBER2024 Win32/Win64 dipisahkan secara kronologis murni pada notebooks/01_data_audit_temporal_split.ipynb di Google Colab *High-RAM*. Verifikasi silang memastikan 0% duplikasi *hash* SHA-256 antar partisi serta kesesuaian dimensi 2.568 antara ekstraktor lokal dan vektor pelatihan sebagaimana dirinci pada Tabel 3.",
     )
 
-    add_table_title(doc, "Tabel 3. Ringkasan Partisi Temporal Dataset EMBER2024")
+    add_table_title(doc, "Tabel 3. Ringkasan Partisi Temporal Dataset EMBER2024", bm_id=33, bm_name="tbl3")
     style_table(
         doc,
         ["Partisi Dataset", "Rentang Waktu", "Jumlah Sampel", "Rasio Positif (Malware)", "Duplikasi SHA-256"],
@@ -772,10 +849,10 @@ def build_report() -> None:
     add_sub_heading(doc, "3.3 Implementasi Antarmuka Streamlit dan Verifikasi Keamanan Otomatis", bm_id=12, bm_name="sec3_3")
     add_body(
         doc,
-        "Antarmuka web lokal pada app/streamlit_app.py dibangun berbahasa Indonesia dengan empat tab utama yaitu *Pindai* (unggah berkas PE atau pilih 3 skenario *Safe Demo Mode* dari sample_fixtures/), *Riwayat* (daftar pemindaian tersimpan di SQLite lokal), *Evaluasi Model* (ringkasan metrik dan grafik uji temporal), serta *Tentang & Batasan*. Sebelum evaluasi lapangan dijalankan, seluruh kontrol keamanan dan logika aplikasi diverifikasi menggunakan 17 kasus uji pytest otomatis pada Tabel 4 serta pengecekan tautan repositori melalui _tools/links.py.",
+        "Antarmuka web lokal pada app/streamlit_app.py dibangun berbahasa Indonesia dengan empat tab utama yaitu *Pindai* (unggah berkas PE atau pilih 3 skenario *Safe Demo Mode* dari sample_fixtures/), *Riwayat* (daftar pemindaian tersimpan di SQLite lokal), *Evaluasi Model* (ringkasan metrik dan grafik uji temporal), serta *Tentang & Batasan*. Sebelum evaluasi lapangan dijalankan, seluruh kontrol keamanan dan logika aplikasi diverifikasi menggunakan 18 kasus uji pytest otomatis pada Tabel 4 serta pengecekan tautan repositori melalui _tools/links.py.",
     )
 
-    add_table_title(doc, "Tabel 4. Ringkasan Verifikasi Otomatis Kontrol Keamanan dan Fungsionalitas (17 Kasus Uji)")
+    add_table_title(doc, "Tabel 4. Ringkasan Verifikasi Otomatis Kontrol Keamanan dan Fungsionalitas (18 Kasus Uji)", bm_id=34, bm_name="tbl4")
     style_table(
         doc,
         ["Modul Pengujian", "Komponen Target", "Cakupan Verifikasi dan Hasil"],
@@ -825,7 +902,7 @@ def build_report() -> None:
             vals = [f"**{v}**" for v in vals]
         model_rows.append(vals)
 
-    add_table_title(doc, "Tabel 5. Perbandingan Kinerja Model pada 150.000 Sampel Uji Temporal")
+    add_table_title(doc, "Tabel 5. Perbandingan Kinerja Model pada 150.000 Sampel Uji Temporal", bm_id=35, bm_name="tbl5")
     style_table(
         doc,
         ["Model", "Akurasi", "Precision", "Recall", "ROC-AUC", "PR-AUC", "FPR", "FNR", "Ukuran"],
@@ -854,12 +931,16 @@ def build_report() -> None:
         PLOTS_DIR / "roc_curves.png",
         "Gambar 1. Perbandingan kurva ROC seluruh model pada 150.000 sampel uji temporal EMBER2024.",
         width_cm=12.5,
+        bm_id=41,
+        bm_name="fig1",
     )
     add_figure(
         doc,
         PLOTS_DIR / "confusion_matrix_lgb.png",
         "Gambar 2. Confusion Matrix LightGBM AppSentry (500K) pada set uji temporal 150.000 sampel.",
         width_cm=10.5,
+        bm_id=42,
+        bm_name="fig2",
     )
 
     add_sub_heading(doc, "4.2 Uji Ablasi Fitur, Interpretabilitas TreeSHAP, dan Challenge Set", bm_id=15, bm_name="sec4_2")
@@ -880,7 +961,7 @@ def build_report() -> None:
             f"{fmt_id_num(delta, 2)}%",
         ])
 
-    add_table_title(doc, "Tabel 6. Hasil Uji Ablasi Kelompok Fitur Statis (Zero-Masking pada 150.000 Sampel Uji)")
+    add_table_title(doc, "Tabel 6. Hasil Uji Ablasi Kelompok Fitur Statis (Zero-Masking pada 150.000 Sampel Uji)", bm_id=36, bm_name="tbl6")
     style_table(
         doc,
         ["Kelompok Fitur Dinihilkan", "Akurasi Test", "ROC-AUC", "Perubahan Akurasi vs. Penuh"],
@@ -901,6 +982,8 @@ def build_report() -> None:
         PLOTS_DIR / "shap_group_importance.png",
         "Gambar 3. Rata-rata magnitudo nilai TreeSHAP per kelompok fitur EMBER2024 pada sampel uji.",
         width_cm=12.5,
+        bm_id=43,
+        bm_name="fig3",
     )
 
     chal = eval_data["challenge_set"]
@@ -957,7 +1040,7 @@ def build_report() -> None:
         sa_c = sa.get("sample_c_high", {})
         sa_all = sa.get("overall", {})
 
-        add_table_title(doc, f"Tabel 7. Ringkasan Hasil Studi Pemahaman Pengguna Non-Teknis (n = {n_resp})")
+        add_table_title(doc, f"Tabel 7. Ringkasan Hasil Studi Pemahaman Pengguna Non-Teknis (n = {n_resp})", bm_id=37, bm_name="tbl7")
         style_table(
             doc,
             ["Aspek Evaluasi", "Hasil Terukur", "Keterangan / Perbandingan"],
@@ -1037,7 +1120,7 @@ def build_report() -> None:
         )
     else:
         concl_2 = (
-            "Kombinasi *worker subprocess* terisolasi, uji ablasi yang mengonfirmasi peran *section* (-2,05%) dan *imports* (-1,53%), serta penerjemahan nilai *TreeSHAP* deterministik ke dalam Bahasa Indonesia menjawab kebutuhan UMKM pada konteks SDG 9 poin v sekaligus mengakui batas statis sebesar 44,21% pada *Challenge Set*. Seluruh kode sumber, 17 kasus uji otomatis, antarmuka Streamlit *Safe Demo Mode*, dan protokol validasi lapangan siap digunakan untuk pengumpulan data nyata pada 20 sampai 30 utilitas Windows bersih serta 10 sampai 15 responden pengguna."
+            "Kombinasi *worker subprocess* terisolasi, uji ablasi yang mengonfirmasi peran *section* (-2,05%) dan *imports* (-1,53%), serta penerjemahan nilai *TreeSHAP* deterministik ke dalam Bahasa Indonesia menjawab kebutuhan UMKM pada konteks SDG 9 poin v sekaligus mengakui batas statis sebesar 44,21% pada *Challenge Set*. Seluruh kode sumber, 18 kasus uji otomatis, antarmuka Streamlit *Safe Demo Mode*, dan protokol validasi lapangan siap digunakan untuk pengumpulan data nyata pada 20 sampai 30 utilitas Windows bersih serta 10 sampai 15 responden pengguna."
         )
     add_body(doc, concl_2)
 
@@ -1091,18 +1174,21 @@ def build_report() -> None:
         assert round(sec_v.top_margin.cm, 2) == 3.00, f"Sec {idx} top margin: {sec_v.top_margin.cm}"
         assert round(sec_v.bottom_margin.cm, 2) == 3.00, f"Sec {idx} bottom margin: {sec_v.bottom_margin.cm}"
 
-    # Verify cover footer is unnumbered, TOC footer is lowerRoman, body footer is decimal
-    assert not verify_doc.sections[0].footer.paragraphs[0].text.strip()
+    # Verify cover is unnumbered, front-matter is lowerRoman bottom-right, body is decimal top-right header
+    assert not verify_doc.sections[0].header.paragraphs[0]._p.xpath(".//w:instrText")
     assert not verify_doc.sections[0].footer.paragraphs[0]._p.xpath(".//w:instrText")
-    for sec_idx, expected_fmt in ((1, "lowerRoman"), (2, "decimal")):
+    for sec_idx, expected_fmt, expected_pos in ((1, "lowerRoman", "footer"), (2, "decimal", "header")):
         sec_chk = verify_doc.sections[sec_idx]
         pg_nodes = sec_chk._sectPr.xpath("./w:pgNumType")
         assert len(pg_nodes) == 1, f"Sec {sec_idx}: expected 1 w:pgNumType"
         assert pg_nodes[0].get(qn("w:fmt")) == expected_fmt
         assert pg_nodes[0].get(qn("w:start")) == "1"
-        fp_chk = sec_chk.footer.paragraphs[0]
-        assert fp_chk.alignment == WD_ALIGN_PARAGRAPH.RIGHT
-        for r in fp_chk.runs:
+        active_p = sec_chk.header.paragraphs[0] if expected_pos == "header" else sec_chk.footer.paragraphs[0]
+        empty_p = sec_chk.footer.paragraphs[0] if expected_pos == "header" else sec_chk.header.paragraphs[0]
+        assert active_p.alignment == WD_ALIGN_PARAGRAPH.RIGHT
+        assert active_p._p.xpath(".//w:instrText"), f"Sec {sec_idx}: missing PAGE field in {expected_pos}"
+        assert not empty_p._p.xpath(".//w:instrText"), f"Sec {sec_idx}: unexpected PAGE field in opposite slot"
+        for r in active_p.runs:
             assert r.font.name == "Times New Roman"
             assert r.font.size == Pt(12.0)
 
@@ -1138,6 +1224,7 @@ def build_report() -> None:
     assert "`" not in full_text, "Literal backtick found in rendered docx text"
     assert "*" not in full_text, "Literal asterisk found in rendered docx text"
     assert "9.v" not in full_text, "Misleading '9.v' found in rendered docx text"
+    assert "17 kasus uji" not in full_text and "17 Kasus Uji" not in full_text, "Stale '17 kasus uji' found"
     low = full_text.lower()
     for word in AI_CLICHES:
         assert word not in low, f"AI cliche found: {word}"
