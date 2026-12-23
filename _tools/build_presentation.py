@@ -33,6 +33,8 @@ SPLIT_PATH = ROOT / "stages" / "01_data-audit" / "output" / "split_manifest.json
 BENIGN_PATH = ROOT / "stages" / "06_evaluation-study" / "output" / "benign_pe_results.json"
 STUDY_PATH = ROOT / "stages" / "06_evaluation-study" / "output" / "user_study_summary.json"
 PLOTS_DIR = ROOT / "stages" / "06_evaluation-study" / "output" / "plots"
+VIDEO_PATH = ROOT / "docs" / "Group2_AppSentry_Demo.mp4"
+POSTER_PATH = ROOT / "brag-output" / "brag.jpg"
 
 # Timmy's Touch v6.4.3: Morning Fjord (same-polarity light tonal plates)
 BG_TOP = "F5F9F8"
@@ -423,62 +425,77 @@ def build_deck() -> None:
     total = 12
 
     # ------------------------------------------------------------------
-    # Slide 1: Blueprint 1 - Open Horizon Cover
+    # Slide 1: Blueprint 1 - Morning Fjord Split Hero Cover + Demo Video
     # ------------------------------------------------------------------
     s1 = new_slide(prs, slide_num=1, total_slides=total, show_footer=False)
 
-    orb_outer = s1.shapes.add_shape(MSO_SHAPE.OVAL, Inches(9.35), Inches(-1.15), Inches(5.15), Inches(5.15))
-    orb_outer.fill.solid()
-    orb_outer.fill.fore_color.rgb = BG_1
-    orb_outer.line.color.rgb = BORDER_TRAY
-    orb_outer.line.width = Pt(1.0)
-    apply_no_shadow(orb_outer)
+    # Left column: logo, title, subtitle
+    s1.shapes.add_picture(transparent_binus_logo(), Inches(0.75), Inches(0.58), width=Inches(1.42))
 
-    orb_inner = s1.shapes.add_shape(MSO_SHAPE.OVAL, Inches(10.35), Inches(-0.15), Inches(3.15), Inches(3.15))
-    orb_inner.fill.solid()
-    orb_inner.fill.fore_color.rgb = ACCENT_SOFT
-    orb_inner.line.fill.background()
-    apply_no_shadow(orb_inner)
-
-    s1.shapes.add_picture(transparent_binus_logo(), Inches(0.85), Inches(0.72), width=Inches(1.55))
-
-    tf_title = add_textbox(s1, 0.85, 2.20, 10.7, 1.95)
+    tf_title = add_textbox(s1, 0.75, 1.70, 5.45, 2.00)
     p_t = tf_title.paragraphs[0]
     p_t.line_spacing = 1.12
     set_run(
         p_t.add_run(),
         "AppSentry: Pemindai risiko malware PE luring dengan penjelasan Bahasa Indonesia",
         font=FONT_DISPLAY,
-        size=40,
+        size=31,
         bold=True,
         color=FG_0,
     )
 
-    tf_sub = add_textbox(s1, 0.85, 4.28, 9.2, 0.85)
+    tf_sub = add_textbox(s1, 0.75, 3.80, 5.35, 1.15)
     p_sub = tf_sub.paragraphs[0]
     p_sub.line_spacing = 1.28
     set_run(
         p_sub.add_run(),
         "Membantu UMKM Indonesia memeriksa berkas installer Windows secara lokal tanpa unggahan cloud atau istilah keamanan teknis.",
         font=FONT_SANS,
-        size=18.5,
+        size=15,
         color=FG_2,
     )
 
-    add_hairline(s1, 0.85, 5.45, 11.63, BORDER_TRAY, 0.8)
+    # Right column: elevated card framing the embedded 16:9 brag demo video
+    add_rounded_card(
+        s1,
+        6.55,
+        0.88,
+        6.03,
+        3.92,
+        fill=BG_ELEVATED,
+        border=BORDER_TRAY,
+        border_pt=0.9,
+        radius_in=0.17,
+        shadow=True,
+    )
+    s1.shapes.add_movie(
+        str(VIDEO_PATH),
+        Inches(6.69),
+        Inches(1.02),
+        Inches(5.75),
+        Inches(3.2344),
+        poster_frame_image=str(POSTER_PATH),
+        mime_type="video/mp4",
+    )
+    tf_vid_cap = add_textbox(s1, 6.72, 4.35, 5.68, 0.34)
+    pv = tf_vid_cap.paragraphs[0]
+    set_run(pv.add_run(), "Video demo AppSentry ", font=FONT_SANS, size=11.5, bold=True, color=ACCENT)
+    set_run(pv.add_run(), "(24,5 detik, 1080p), klik untuk memutar", font=FONT_SANS, size=11.5, color=FG_2)
+
+    add_hairline(s1, 0.75, 5.38, 11.83, BORDER_TRAY, 0.8)
 
     meta_cols = [
-        ("Skema dan SDG", "PKM-KC Karsa Cipta\nSDG 9, Adopsi teknologi UMKM (AoL v)", 0.85, 3.3),
+        ("Skema dan SDG", "PKM-KC Karsa Cipta\nSDG 9, Adopsi teknologi UMKM (AoL v)", 0.75, 3.35),
         (
             "Kelompok 2, Kelas LA07",
             "Timothy S. Darmawan (2902578396)\nNathan J. A. Kurniawan (2902558021)\nCornelius N. Bedu (2902594033)",
             4.35,
-            4.8,
+            4.85,
         ),
-        ("Mata Kuliah", "Artificial Intelligence (COMP6065001)\nUniversitas Bina Nusantara, Slide 1 dari 12", 9.45, 3.03),
+        ("Mata Kuliah", "Artificial Intelligence (COMP6065001)\nUniversitas Bina Nusantara, Slide 1 dari 12", 9.45, 3.13),
     ]
     for label, val, left, w in meta_cols:
-        tf_m = add_textbox(s1, left, 5.65, w, 1.35)
+        tf_m = add_textbox(s1, left, 5.58, w, 1.38)
         pm0 = tf_m.paragraphs[0]
         pm0.space_after = Pt(4)
         set_run(pm0.add_run(), label, font=FONT_SANS, size=12, bold=True, color=ACCENT)
@@ -1248,7 +1265,7 @@ def build_deck() -> None:
         (
             s1,
             "AppSentry adalah pemindai risiko malware offline untuk aplikasi Windows yang menjelaskan hasilnya dalam Bahasa Indonesia sederhana. Anggap saja alat ini seperti mesin X-ray sekaligus penerjemah di pintu depan sebelum pemilik UMKM mengklik file installer pihak ketiga, jadi tidak ada file yang diunggah ke internet.\n\n"
-            "Proyek ini kami bangun dalam skema PKM-KC untuk mendukung SDG 9 poin v soal hambatan adopsi teknologi pada UMKM, dikerjakan oleh Kelompok 2 kelas LA07 beranggotakan saya Timothy, Nathan, dan Cornelius. Setelah ini saya mulai dari masalah nyata yang dihadapi usaha kecil di lapangan.",
+            "Proyek ini kami bangun dalam skema PKM-KC untuk mendukung SDG 9 poin v soal hambatan adopsi teknologi pada UMKM, dikerjakan oleh Kelompok 2 kelas LA07 beranggotakan saya Timothy, Nathan, dan Cornelius. Di sisi kanan sampul tersedia video demo ringkas 24,5 detik yang bisa langsung diputar sebagai gambaran awal sebelum kita masuk ke masalah nyata di lapangan.",
         ),
         (
             s2,
